@@ -1,0 +1,1111 @@
+<meta charset="utf-8">
+<title>Wavekeeper Board Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral+SC:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: 3D stage on the left, a narrow rail of controls on the right (stacks on phones); copied from Totem Light Spots */
+:root {
+  --bg: #e9e4dc; --panel: #f5f1ea; --ink: #2b241d; --muted: #6f6357; --line: #d3c9bb;
+  --accent: #8a3b22; --accent-ink: #fff7ef; --stage: #cfc6b8; --field: #fffdf9; --ok: #3d6b35; --warn: #9a5b12;
+  --display: "Spectral SC", Georgia, serif; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1d1915; --panel: #26211c; --ink: #ece4d8; --muted: #a89a89; --line: #3a322a;
+  --accent: #d07a52; --accent-ink: #1d1915; --stage: #2e2822; --field: #1a1612; --ok: #8cc47e; --warn: #e2a85a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #1d1915; --panel: #26211c; --ink: #ece4d8; --muted: #a89a89; --line: #3a322a;
+  --accent: #d07a52; --accent-ink: #1d1915; --stage: #2e2822; --field: #1a1612; --ok: #8cc47e; --warn: #e2a85a; color-scheme: dark }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); }
+.wrap { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; box-sizing: border-box;
+  padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.stage { position: relative; min-height: 0; min-width: 0; background: var(--stage); border-radius: 6px; overflow: hidden; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.hint { position: absolute; left: 10px; bottom: 8px; right: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.badge { position: absolute; left: 10px; top: 8px; font: 500 12px var(--mono); color: var(--ink); background: color-mix(in srgb, var(--panel) 80%, transparent); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+.rail { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 21px; margin: 0; letter-spacing: .02em; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.seg.three { grid-template-columns: repeat(3, 1fr); }
+.seg.four { grid-template-columns: repeat(4, 1fr); }
+button { font: inherit; font-size: 13px; min-height: 36px; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--field); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary, button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > input[type=range] { flex: 1; min-width: 0; height: 28px; accent-color: var(--accent); }
+.row > label.label { width: 64px; flex: none; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.val { font-family: var(--mono); font-size: 12px; width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+select { font: inherit; font-size: 13px; min-height: 34px; border-radius: 4px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 6px; min-width: 0; flex: 1; }
+.list { display: flex; flex-direction: column; gap: 3px; max-height: 210px; overflow-y: auto; }
+.list button { text-align: left; min-height: 30px; padding: 4px 8px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; }
+.list button small { font-family: var(--mono); color: var(--muted); font-size: 11px; white-space: nowrap; }
+.list button[aria-pressed="true"] small { color: inherit; }
+.nums { display: grid; grid-template-columns: 52px repeat(3, minmax(0, 1fr)); gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
+.nums input { font: 12px var(--mono); width: 100%; box-sizing: border-box; min-height: 30px; border-radius: 4px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 0 4px; }
+.status { font-size: 12px; color: var(--muted); min-height: 1.4em; }
+.status.ok { color: var(--ok); } .status.warn { color: var(--warn); }
+.note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 8px; } .stack[hidden] { display: none; }
+input[type=color] { width: 44px; height: 30px; border: 1px solid var(--line); border-radius: 4px; background: var(--field); padding: 2px; }
+@media (max-width: 760px) {
+  .wrap { grid-template-columns: 1fr; grid-template-rows: 56vh auto; height: auto; }
+  .rail { overflow: visible; }
+}
+</style>
+
+<div class="wrap">
+  <div class="stage" id="stage">
+    <div class="badge" id="badge">loading…</div>
+    <div class="hint" id="hint">Click a piece to pick it · drag the arrows to move it · drag the background to turn the view · right drag slides · wheel zooms · Ctrl+Z undoes</div>
+  </div>
+  <div class="rail">
+    <div>
+      <h1>Board bench</h1>
+      <p class="lead">Build the windsurf board from the game's own pieces. Add pieces from the list, move, turn and stretch them, give them any game texture, and drag their corners (a square sail can become a triangle). The front of the board points to the blue arrow. Every change is saved on its own.</p>
+    </div>
+
+    <section class="build">
+      <span class="label">Add a piece</span>
+      <div class="row"><label class="label" for="prefab">From</label><select id="prefab"></select></div>
+      <div class="list" id="partList"></div>
+    </section>
+
+    <section class="build">
+      <span class="label">Pieces on the board</span>
+      <div class="list" id="pieceList"></div>
+      <p class="note">Shift+click (here or on the stage) picks more than one: they move, turn and stretch together.</p>
+      <div class="seg four"><button id="all" title="Pick every piece">Pick all</button><button id="dup" title="A copy of the picked pieces, beside them">Duplicate</button><button id="mirror" title="A mirrored copy on the other side of the centre line">Mirror</button><button id="del" title="Remove the picked pieces">Remove</button></div>
+      <p class="note">"Make one" joins the picked pieces for good: a click on any of them picks them all, and they turn around one point (the yellow dot), on the mast where the sail is widest. In Corners mode a click still picks a single piece.</p>
+      <div class="seg"><button id="unite" title="Join the picked pieces into one">Make one</button><button id="split" title="Take the picked pieces apart again">Split</button></div>
+    </section>
+
+    <section class="build" id="pieceBox">
+      <span class="label">Picked piece</span>
+      <div class="seg four"><button data-mode="translate" aria-pressed="true">Move</button><button data-mode="rotate" aria-pressed="false">Turn</button><button data-mode="scale" aria-pressed="false">Stretch</button><button data-mode="corners" aria-pressed="false" title="Drag the piece's corners">Corners</button></div>
+      <div class="nums" id="nums">
+        <span></span><span>side</span><span>height</span><span>forward</span>
+        <span>Place</span><input id="p0"><input id="p1"><input id="p2">
+        <span>Turn °</span><input id="r0"><input id="r1"><input id="r2">
+        <span>Size</span><input id="s0"><input id="s1"><input id="s2">
+      </div>
+      <p class="note" id="cornerNote" hidden>Click a corner dot to pick it, Shift+click to add more, then drag the arrows. "Box": a left drag draws a frame that picks every corner inside it (turn the view with the right button meanwhile, or switch Box off). "Join" pulls the picked ones into one point; "Remove" deletes them with their faces.</p>
+      <div class="seg four" id="cornerBtns" hidden><button id="boxPick" aria-pressed="false" title="Left drag draws a frame that picks corners">Box</button><button id="weld">Join</button><button id="cutCorners">Remove</button><button id="cornerReset" title="Undo every corner change on this piece">Reset</button></div>
+    </section>
+
+    <section class="build">
+      <span class="label">Texture</span>
+      <div class="row"><label class="label" for="tex">Texture</label><select id="tex"></select></div>
+      <button id="copyTex" title="Click this, then click another piece: its texture goes on the picked piece">Copy texture from another piece</button>
+      <div class="row"><label class="label" for="repU">Repeat ↔</label><input id="repU" type="range" min="0.1" max="8" step="0.05"><span class="val" id="repUv"></span></div>
+      <div class="row"><label class="label" for="repV">Repeat ↕</label><input id="repV" type="range" min="0.1" max="8" step="0.05"><span class="val" id="repVv"></span></div>
+      <div class="row"><label class="label" for="tint">Tint</label><input id="tint" type="color" value="#ffffff"><button id="tintReset" style="flex:1">No tint</button></div>
+    </section>
+
+    <section>
+      <span class="label">View</span>
+      <div class="seg four"><button data-view="side">Side</button><button data-view="front">Front</button><button data-view="top">Top</button><button data-view="34">3/4</button></div>
+      <div class="seg"><button id="showRider" aria-pressed="true">Rider</button><button id="showWater" aria-pressed="true">Water</button></div>
+    </section>
+
+    <section id="riderBox">
+      <span class="label">Rider</span>
+      <button id="riderMode" aria-pressed="false">Pose the rider</button>
+      <p class="note" id="riderNote">Puts your character on the board. The hands hold the wishbone and the feet stay in the straps on their own; you set the rest of the body for each moment of the ride. The board can't be changed while this is on.</p>
+      <div id="riderTools" class="stack" hidden>
+        <span class="label">Where you stand</span>
+        <div class="nums">
+          <span></span><span>side</span><span>height</span><span>forward</span>
+          <span>Place</span><input id="st0"><input id="st1"><input id="st2">
+          <span>Facing °</span><input id="stYaw"><span></span><span></span>
+        </div>
+        <div class="seg four">
+          <button id="gripL" title="Then click the wishbone where the left hand holds">Left hand</button>
+          <button id="gripR" title="Then click the wishbone where the right hand holds">Right hand</button>
+          <button id="footL" title="Then click the board where the left foot stands">Left foot</button>
+          <button id="footR" title="Then click the board where the right foot stands">Right foot</button>
+        </div>
+        <p class="note">Click a ball on the stage (yellow = hands, blue = feet) or one of these buttons, then drag the arrows to move it, like the pieces. The hands ride with the sail when it tilts.</p>
+
+        <span class="label">Moment of the ride</span>
+        <div class="row"><select id="keySel" aria-label="Which moment"></select></div>
+        <div class="row"><label class="label" for="lean">Lean back</label><input id="lean" type="range" min="-15" max="50" step="1"><span class="val" id="leanV"></span></div>
+        <div class="row"><label class="label" for="drop">Crouch</label><input id="drop" type="range" min="0" max="0.45" step="0.01"><span class="val" id="dropV"></span></div>
+        <div class="row"><label class="label" for="side">Sway</label><input id="side" type="range" min="-30" max="30" step="1"><span class="val" id="sideV"></span></div>
+
+        <span class="label">Body part</span>
+        <div class="row"><select id="boneSel" aria-label="Body part"></select><select id="sideSel" aria-label="Side" style="flex:none;width:80px"><option value="L">Left</option><option value="R">Right</option></select></div>
+        <div class="row"><label class="label" for="bx">Turn X</label><input id="bx" type="range" min="-90" max="90" step="1"><span class="val" id="bxV"></span></div>
+        <div class="row"><label class="label" for="by">Turn Y</label><input id="by" type="range" min="-90" max="90" step="1"><span class="val" id="byV"></span></div>
+        <div class="row"><label class="label" for="bz">Turn Z</label><input id="bz" type="range" min="-90" max="90" step="1"><span class="val" id="bzV"></span></div>
+        <p class="note" id="boneNote"></p>
+        <div class="seg"><button id="boneReset">Reset this part</button><button id="keyReset">Reset this moment</button></div>
+
+        <span class="label">Try it</span>
+        <div class="row"><label class="label" for="tilt">Sail tilt</label><input id="tilt" type="range" min="-5" max="5" step="0.1" value="0"><span class="val" id="tiltV"></span></div>
+        <div class="row"><label class="label" for="wind">Wind</label><input id="wind" type="range" min="0" max="1" step="0.01" value="0.6"><span class="val" id="windV"></span></div>
+        <button id="play" aria-pressed="false" title="Rocks the sail between its two sides and gusts the wind">Play</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="status" id="status"></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/TransformControls.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+function status(t, cls) { $("status").textContent = t; $("status").className = "status" + (cls ? " " + cls : ""); }
+const r4 = x => Math.round(x * 10000) / 10000 || 0;
+
+// Unity <-> this page: the game is mirrored on x here. Position (-x, y, z), quaternion (x, -y, -z, w), triangles flipped.
+const posToGame = p => [r4(-p.x), r4(p.y), r4(p.z)];
+const posFromGame = a => new THREE.Vector3(-a[0], a[1], a[2]);
+const quatToGame = q => [r4(q.x), r4(-q.y), r4(-q.z), r4(q.w)];
+const quatFromGame = a => new THREE.Quaternion(a[0], -a[1], -a[2], a[3]);
+
+// ---------- scene
+let renderer, scene, camera, orbit, gizmo, water, rider;
+const stage = $("stage");
+function initScene() {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  stage.prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--stage").trim() || "#cfc6b8");
+  camera = new THREE.PerspectiveCamera(35, 1, 0.05, 300);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.95));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(3, 6, 4); scene.add(sun);
+  scene.add(new THREE.GridHelper(10, 20, 0x7a6e5f, 0xa89c8b));
+  water = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshLambertMaterial({ color: 0x3a7ca8, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
+  water.rotation.x = -Math.PI / 2; water.renderOrder = 5; scene.add(water);
+  // the front of the board: the game's forward (+z)
+  scene.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.02, 2.2), 0.9, 0x2f7fd0, 0.25, 0.14));
+  // a person for scale: 1.8 m, standing at the middle
+  rider = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.3, 4, 12), new THREE.MeshLambertMaterial({ color: 0x2f7fd0, transparent: true, opacity: 0.3, depthWrite: false }));
+  rider.position.set(0, 0.9, 0); scene.add(rider);
+  orbit = new THREE.OrbitControls(camera, renderer.domElement);
+  orbit.enablePan = true; orbit.screenSpacePanning = true; orbit.enableDamping = true;
+  gizmo = new THREE.TransformControls(camera, renderer.domElement);
+  gizmo.setSize(0.8);
+  gizmo.addEventListener("dragging-changed", e => { orbit.enabled = !e.value && !boxOn; if (!e.value) { if (riderOn) riderChanged(); else changed(true); } });
+  gizmo.addEventListener("objectChange", () => { if (riderOn) handleMoved(); else onGizmoMove(); });
+  scene.add(gizmo);
+  const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(stage); resize();
+  hookClicks(); hookBox();
+  (function loop(ms) { requestAnimationFrame(loop); orbit.update(); riderTick((ms || 0) / 1000); renderer.render(scene, camera); })();
+}
+
+// ---------- the parts the mod saved from the game
+let PARTS = [];          // { prefab, path, tex, v, uv, t, color }
+const PREFABS = [];
+const texCache = {};
+function texture(file) {
+  if (!file) return null;
+  if (!texCache[file]) {
+    const t = new THREE.TextureLoader().load("data/textures/" + file);
+    t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    texCache[file] = t;
+  }
+  return texCache[file];
+}
+const shortName = p => { const s = p.path.split("/").filter(x => !/^(visual|new|ship|attach|high|default|model)$/i.test(x)); return (s.length ? s.slice(-2).join(" / ") : p.path) || p.path; };
+function sizeOf(p) {
+  let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < p.v.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p.v[i + k]); hi[k] = Math.max(hi[k], p.v[i + k]); }
+  return { lo, hi, centre: [0, 1, 2].map(k => (lo[k] + hi[k]) / 2), size: [0, 1, 2].map(k => hi[k] - lo[k]) };
+}
+// prefab|path|n: two meshes can share a name (the raft's logs), n counts them in the order the mod saved them
+function partKey(p) { return p.key; }
+
+// ---------- pieces on the board
+// piece = { id, key, centre (game coords of the part's middle), mesh, tex, rep:[u,v], tint, edits:{idx:[x,y,z] game coords} }
+let pieces = [], picked = null, nextId = 1, mode = "translate";
+// cut: corners removed with every triangle that touches them (a bow's string)
+function buildMesh(part, centre, edits, cut) {
+  const n = part.v.length / 3, pos = new Float32Array(part.v.length);
+  for (let i = 0; i < n; i++) {
+    const e = edits && edits[i], x = e ? e[0] : part.v[i * 3], y = e ? e[1] : part.v[i * 3 + 1], z = e ? e[2] : part.v[i * 3 + 2];
+    pos[i * 3] = -(x - centre[0]); pos[i * 3 + 1] = y - centre[1]; pos[i * 3 + 2] = z - centre[2];
+  }
+  const gone = new Set(cut || []), idx = [];
+  for (let i = 0; i < part.t.length; i += 3) {
+    const a = part.t[i], b = part.t[i + 1], c = part.t[i + 2];
+    if (gone.has(a) || gone.has(b) || gone.has(c)) continue;
+    idx.push(a, c, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  if (part.uv && part.uv.length === n * 2) g.setAttribute("uv", new THREE.Float32BufferAttribute(part.uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  return g;
+}
+function material(pc) {
+  const t = texture(pc.tex);
+  const m = new THREE.MeshStandardMaterial({ color: pc.tint || "#ffffff", roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.4 });
+  if (t) { const c = t.clone(); c.needsUpdate = true; c.repeat.set(pc.rep[0], pc.rep[1]); m.map = c; }
+  else if (!pc.tint || pc.tint === "#ffffff") m.color.set(0xbfb3a3);
+  return m;
+}
+function addPiece(part, opts) {
+  opts = opts || {};
+  const sz = sizeOf(part);
+  const pc = { id: nextId++, key: partKey(part), part, centre: opts.centre || sz.centre, tex: opts.tex !== undefined ? opts.tex : part.tex, rep: opts.rep || [1, 1], tint: opts.tint || "#ffffff", edits: opts.edits || {}, cut: opts.cut || [],
+    unit: opts.unit || "", pivot: opts.pivot || null };
+  pc.mesh = new THREE.Mesh(buildMesh(part, pc.centre, pc.edits, pc.cut), material(pc));
+  pc.mesh.userData.piece = pc;
+  if (opts.pos) pc.mesh.position.copy(posFromGame(opts.pos)); else pc.mesh.position.set(0, Math.max(0.1, sz.size[1] / 2), 0);
+  if (opts.rot) pc.mesh.quaternion.copy(quatFromGame(opts.rot));
+  if (opts.scale) pc.mesh.scale.set(opts.scale[0], opts.scale[1], opts.scale[2]);
+  scene.add(pc.mesh); pieces.push(pc);
+  return pc;
+}
+function removePiece(pc) {
+  if (pc.mesh.parent) pc.mesh.parent.remove(pc.mesh); pc.mesh.geometry.dispose(); if (pc.mesh.material.map) pc.mesh.material.map.dispose(); pc.mesh.material.dispose();
+  pieces = pieces.filter(p => p !== pc);
+  sel = sel.filter(p => p !== pc);
+  if (picked === pc) picked = sel[sel.length - 1] || null;
+}
+// numbers in the world (a piece may sit inside the group of picked pieces while you turn them together)
+function pieceData(pc) {
+  pc.mesh.updateMatrixWorld(true);
+  const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  pc.mesh.matrixWorld.decompose(p, q, s);
+  const d = { key: pc.key, centre: pc.centre.map(r4), pos: posToGame(p), rot: quatToGame(q),
+    scale: [r4(s.x), r4(s.y), r4(s.z)], tex: pc.tex || "", rep: pc.rep.map(r4), tint: pc.tint, edits: pc.edits, cut: pc.cut };
+  if (pc.unit) { d.unit = pc.unit; d.pivot = unitPivotNow(pc); }
+  return d;
+}
+function pieceFromData(d) {
+  const part = PARTS.find(p => partKey(p) === d.key);
+  if (!part) return null;
+  return addPiece(part, { centre: d.centre, pos: d.pos, rot: d.rot, scale: d.scale, tex: d.tex, rep: d.rep, tint: d.tint, edits: d.edits || {}, cut: d.cut || [], unit: d.unit, pivot: d.pivot });
+}
+
+// ---------- units: pieces joined for good (the sail with its wishbone), turning around one point that the mod uses too
+// pivot (game coords) = on the mast, at the height where the sail is widest
+const unitOf = u => pieces.filter(p => p.unit === u);
+function unitPivotNow(pc) {
+  // while the unit is picked, its point is the group's middle and moves with it
+  if (pivot && pivot.userData.unit === pc.unit) return posToGame(pivot.getWorldPosition(new THREE.Vector3()));
+  return pc.pivot ? pc.pivot.map(r4) : null;
+}
+function findPivot(list) {
+  const sail = list.find(p => /sail/i.test(p.key)) || list.slice().sort((a, b) => {
+    const s = x => { const v = new THREE.Box3().setFromObject(x.mesh).getSize(new THREE.Vector3()); return v.x * v.y + v.y * v.z + v.x * v.z; };
+    return s(b) - s(a); })[0];
+  // slice the sail's faces at many heights; the widest slice (fore and aft) wins
+  sail.mesh.updateMatrixWorld(true);
+  const g = sail.mesh.geometry, a = g.getAttribute("position"), ix = g.getIndex().array;
+  const P = i => new THREE.Vector3(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(sail.mesh.matrixWorld);
+  const tris = [];
+  for (let i = 0; i < ix.length; i += 3) tris.push([P(ix[i]), P(ix[i + 1]), P(ix[i + 2])]);
+  let y0 = Infinity, y1 = -Infinity; tris.forEach(t => t.forEach(v => { y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }));
+  let best = null, wide = -1;
+  for (let k = 1; k < 120; k++) {
+    const y = y0 + (y1 - y0) * k / 120;
+    let lo = null, hi = null;
+    tris.forEach(t => {
+      for (let e = 0; e < 3; e++) {
+        const p = t[e], q = t[(e + 1) % 3];
+        if ((p.y - y) * (q.y - y) > 0 || p.y === q.y) continue;
+        const v = p.clone().lerp(q, (y - p.y) / (q.y - p.y));
+        if (!lo || v.z < lo.z) lo = v; if (!hi || v.z > hi.z) hi = v;
+      }
+    });
+    if (lo && hi.z - lo.z > wide) { wide = hi.z - lo.z; best = [lo, hi]; }
+  }
+  if (!best) return posToGame(new THREE.Box3().setFromObject(sail.mesh).getCenter(new THREE.Vector3()));
+  // the end of that row against the mast; the point sits on the mast's middle line
+  const mast = pieces.find(p => !list.includes(p) && /pole|mast/i.test(p.key));
+  let end = best[1], at = end.clone();
+  if (mast) {
+    const m = new THREE.Box3().setFromObject(mast.mesh).getCenter(new THREE.Vector3());
+    end = best[0].distanceTo(new THREE.Vector3(m.x, best[0].y, m.z)) < best[1].distanceTo(new THREE.Vector3(m.x, best[1].y, m.z)) ? best[0] : best[1];
+    at = new THREE.Vector3(m.x, end.y, m.z);
+  }
+  return posToGame(at);
+}
+let pivotDot = null;
+function showPivotDot(where) {
+  if (!pivotDot) {
+    pivotDot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false }));
+    pivotDot.renderOrder = 999; scene.add(pivotDot);
+  }
+  pivotDot.visible = !!where;
+  if (where) pivotDot.position.copy(where);
+}
+$("unite").onclick = () => {
+  if (sel.length < 2) { status("Pick two or more pieces first (Shift+click).", "warn"); return; }
+  const list = sel.slice();
+  ungroup();
+  const u = "u" + Date.now().toString(36), pv = findPivot(list);
+  list.forEach(p => { p.unit = u; p.pivot = pv; });
+  pick(list[0]); changed(true);
+  status("Joined " + list.length + " pieces into one. They turn around the yellow dot.", "ok");
+};
+$("split").onclick = () => {
+  if (!sel.some(p => p.unit)) { status("The picked pieces aren't joined.", "warn"); return; }
+  const list = sel.slice(); ungroup();
+  list.forEach(p => { p.unit = ""; p.pivot = null; });
+  pick(list); changed(true); status("Taken apart.", "ok");
+};
+
+// ---------- picking: one piece, or several (Shift+click) moved together through a group around their middle
+let sel = [], pivot = null;
+function ungroup() {
+  if (!pivot) return;
+  if (pivot.userData.unit) { const pv = posToGame(pivot.getWorldPosition(new THREE.Vector3())); unitOf(pivot.userData.unit).forEach(p => p.pivot = pv); }
+  pivot.children.slice().forEach(m => scene.attach(m));
+  gizmo.detach(); scene.remove(pivot); pivot = null;
+  showPivotDot(null);
+}
+function group() {
+  // a whole unit turns around its own point, anything else around the middle of the picked pieces
+  const u = sel[0].unit, whole = u && sel.every(p => p.unit === u) && unitOf(u).length === sel.length && sel[0].pivot;
+  pivot = new THREE.Group();
+  if (whole) { pivot.position.copy(posFromGame(sel[0].pivot)); pivot.userData.unit = u; }
+  else { const box = new THREE.Box3(); sel.forEach(p => box.expandByObject(p.mesh)); pivot.position.copy(box.getCenter(new THREE.Vector3())); }
+  scene.add(pivot); pivot.updateMatrixWorld(true);
+  sel.forEach(p => pivot.attach(p.mesh));
+  if (whole) { pivot.add(pivotDotHolder()); }
+}
+// the yellow dot rides inside the group so it follows the handles
+function pivotDotHolder() { showPivotDot(new THREE.Vector3()); return pivotDot; }
+// the thing the handles and the typed numbers act on
+const target = () => pivot || (picked ? picked.mesh : null);
+function pick(pc, add) {
+  ungroup(); clearCorners(); gizmo.detach();
+  // a joined piece brings the rest of its unit along (except in Corners mode, to edit one of them)
+  const whole = pc && !Array.isArray(pc) && pc.unit && mode !== "corners";
+  if (whole) {
+    const all = unitOf(pc.unit);
+    if (add) sel = sel.includes(pc) ? sel.filter(p => !all.includes(p)) : sel.concat(all.filter(p => !sel.includes(p)));
+    else sel = all;
+  }
+  else if (add && pc) sel = sel.includes(pc) ? sel.filter(p => p !== pc) : sel.concat(pc);
+  else if (Array.isArray(pc)) sel = pc.slice();
+  else sel = pc ? [pc] : [];
+  picked = sel[sel.length - 1] || null;
+  if (sel.length > 1) {
+    if (mode === "corners") setModeOnly("translate");
+    group(); gizmo.attach(pivot); gizmo.setMode(mode);
+  }
+  else if (picked && mode !== "corners") { gizmo.attach(picked.mesh); gizmo.setMode(mode); }
+  else if (picked && mode === "corners") { showCorners(); }
+  else gizmo.detach();
+  pieces.forEach(p => { if (p.mesh.material.emissive) p.mesh.material.emissive.set(sel.includes(p) ? 0x2a1a10 : 0x000000); });
+  drawPieceList(); syncPanel();
+}
+function hookClicks() {
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let down = null;
+  renderer.domElement.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, b: e.button }; });
+  renderer.domElement.addEventListener("pointerup", e => {
+    if (!down || down.b !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || gizmo.dragging) { down = null; return; }
+    down = null;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    if (riderOn) { riderClick(ray); return; }
+    if (mode === "corners" && cornerDots) {
+      ray.params.Points = { threshold: 0.05 };
+      const hits = ray.intersectObject(cornerDots);
+      if (hits.length) { clickCorner(hits[0].index, e.shiftKey); return; }
+    }
+    const hits = ray.intersectObjects(pieces.map(p => p.mesh));
+    const pc = hits.length ? hits[0].object.userData.piece : null;
+    if (copyingTex && pc && sel.length && !sel.includes(pc)) {
+      copyingTex = false; $("copyTex").setAttribute("aria-pressed", "false");
+      sel.forEach(s => { s.tex = pc.tex; s.rep = pc.rep.slice(); s.tint = pc.tint; refreshMaterial(s); }); syncPanel(); changed(true);
+      status("Texture copied.", "ok"); return;
+    }
+    if (pc) pick(pc, e.shiftKey);
+  });
+}
+
+// ---------- corners: drag the piece's own corners (corners at the same spot move together)
+let cornerDots = null, cornerGroups = [], cornerSel = [], cornerHandle = null, handleLast = null;
+const MAX_CORNERS = 800;
+function clearCorners() {
+  if (cornerDots) { scene.remove(cornerDots); cornerDots.geometry.dispose(); cornerDots = null; }
+  if (cornerHandle) { gizmo.detach(); scene.remove(cornerHandle); cornerHandle = null; }
+  cornerGroups = []; cornerSel = [];
+}
+function showCorners() {
+  const pc = picked, pos = pc.mesh.geometry.getAttribute("position"), map = new Map(), gone = new Set(pc.cut);
+  for (let i = 0; i < pos.count; i++) {
+    if (gone.has(i)) continue;
+    const k = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => Math.round(v * 2000)).join(",");
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(i);
+  }
+  cornerGroups = [...map.values()];
+  if (cornerGroups.length > MAX_CORNERS) { status("This piece has " + cornerGroups.length + " corners: too many to drag one by one. Pick a simpler piece.", "warn"); cornerGroups = []; return; }
+  const g = new THREE.BufferGeometry(), arr = new Float32Array(cornerGroups.length * 3), col = new Float32Array(cornerGroups.length * 3);
+  g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  cornerDots = new THREE.Points(g, new THREE.PointsMaterial({ size: 9, sizeAttenuation: false, vertexColors: true, depthTest: false }));
+  cornerDots.renderOrder = 20; scene.add(cornerDots);
+  updateDots();
+  status(cornerGroups.length + " corners. Click one to pick it.", "ok");
+}
+function updateDots() {
+  if (!cornerDots) return;
+  const pos = picked.mesh.geometry.getAttribute("position"), a = cornerDots.geometry.getAttribute("position"), c = cornerDots.geometry.getAttribute("color"), v = new THREE.Vector3();
+  picked.mesh.updateMatrixWorld();
+  cornerGroups.forEach((grp, k) => {
+    v.fromBufferAttribute(pos, grp[0]).applyMatrix4(picked.mesh.matrixWorld);
+    a.setXYZ(k, v.x, v.y, v.z);
+    const on = cornerSel.includes(k);
+    c.setXYZ(k, on ? 0.95 : 0.15, on ? 0.45 : 0.2, on ? 0.15 : 0.25);
+  });
+  a.needsUpdate = true; c.needsUpdate = true; cornerDots.geometry.computeBoundingSphere();
+}
+function clickCorner(k, add) {
+  if (add) { cornerSel = cornerSel.includes(k) ? cornerSel.filter(x => x !== k) : cornerSel.concat(k); } else cornerSel = [k];
+  setCornerSel(cornerSel);
+}
+function setCornerSel(list) {
+  cornerSel = list;
+  updateDots();
+  if (!cornerSel.length) { gizmo.detach(); status("No corner picked.", "warn"); return; }
+  if (!cornerHandle) { cornerHandle = new THREE.Object3D(); scene.add(cornerHandle); }
+  const c = new THREE.Vector3(), a = cornerDots.geometry.getAttribute("position");
+  cornerSel.forEach(i => c.add(new THREE.Vector3(a.getX(i), a.getY(i), a.getZ(i))));
+  c.divideScalar(cornerSel.length);
+  cornerHandle.position.copy(c); handleLast = c.clone();
+  gizmo.attach(cornerHandle); gizmo.setMode("translate");
+  status(cornerSel.length + " corner" + (cornerSel.length > 1 ? "s" : "") + " picked.", "ok");
+}
+// box pick: with "Box" on, a left drag draws a frame and picks every corner inside it (Shift adds to the picked ones)
+let boxOn = false, boxStart = null, boxEl = null;
+function setBox(on) {
+  boxOn = on && mode === "corners";
+  $("boxPick").setAttribute("aria-pressed", String(boxOn));
+  orbit.enabled = !boxOn;
+}
+function hookBox() {
+  const cv = renderer.domElement;
+  cv.addEventListener("pointerdown", e => {
+    if (!boxOn || e.button !== 0 || !cornerDots || gizmo.axis) return;
+    const r = cv.getBoundingClientRect();
+    boxStart = { x: e.clientX - r.left, y: e.clientY - r.top, add: e.shiftKey };
+    boxEl = document.createElement("div");
+    boxEl.style.cssText = "position:absolute;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);pointer-events:none";
+    stage.append(boxEl); cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!boxStart) return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    Object.assign(boxEl.style, { left: Math.min(x, boxStart.x) + "px", top: Math.min(y, boxStart.y) + "px", width: Math.abs(x - boxStart.x) + "px", height: Math.abs(y - boxStart.y) + "px" });
+  });
+  cv.addEventListener("pointerup", e => {
+    if (!boxStart) return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const x0 = Math.min(x, boxStart.x), x1 = Math.max(x, boxStart.x), y0 = Math.min(y, boxStart.y), y1 = Math.max(y, boxStart.y);
+    const add = boxStart.add; boxStart = null; boxEl.remove(); boxEl = null;
+    if (x1 - x0 < 4 && y1 - y0 < 4) return;
+    const a = cornerDots.geometry.getAttribute("position"), v = new THREE.Vector3(), inside = [];
+    for (let k = 0; k < a.count; k++) {
+      v.set(a.getX(k), a.getY(k), a.getZ(k)).project(camera);
+      const sx = (v.x + 1) / 2 * r.width, sy = (1 - v.y) / 2 * r.height;
+      if (v.z < 1 && sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) inside.push(k);
+    }
+    setCornerSel(add ? [...new Set(cornerSel.concat(inside))] : inside);
+  });
+}
+// move the picked corners by a step in the world
+function moveCorners(worldDelta) {
+  const pc = picked, pos = pc.mesh.geometry.getAttribute("position");
+  const inv = new THREE.Matrix4().copy(pc.mesh.matrixWorld).invert(), v = new THREE.Vector3();
+  cornerSel.forEach(k => cornerGroups[k].forEach(i => {
+    v.fromBufferAttribute(pos, i).applyMatrix4(pc.mesh.matrixWorld).add(worldDelta).applyMatrix4(inv);
+    pos.setXYZ(i, v.x, v.y, v.z);
+    pc.edits[i] = [r4(-v.x + pc.centre[0]), r4(v.y + pc.centre[1]), r4(v.z + pc.centre[2])];
+  }));
+  pos.needsUpdate = true; pc.mesh.geometry.computeVertexNormals(); pc.mesh.geometry.computeBoundingSphere();
+  updateDots();
+}
+function onGizmoMove() {
+  if (mode === "corners" && cornerHandle && gizmo.object === cornerHandle && !boxStart) {
+    const d = cornerHandle.position.clone().sub(handleLast); handleLast = cornerHandle.position.clone();
+    moveCorners(d);
+  } else syncPanel();
+}
+$("weld").onclick = () => {
+  if (!picked || cornerSel.length < 2) { status("Shift+click two or more corners first.", "warn"); return; }
+  const a = cornerDots.geometry.getAttribute("position"), c = new THREE.Vector3();
+  cornerSel.forEach(i => c.add(new THREE.Vector3(a.getX(i), a.getY(i), a.getZ(i)))); c.divideScalar(cornerSel.length);
+  const pos = picked.mesh.geometry.getAttribute("position"), inv = new THREE.Matrix4().copy(picked.mesh.matrixWorld).invert(), local = c.clone().applyMatrix4(inv);
+  cornerSel.forEach(k => cornerGroups[k].forEach(i => { pos.setXYZ(i, local.x, local.y, local.z); picked.edits[i] = [r4(-local.x + picked.centre[0]), r4(local.y + picked.centre[1]), r4(local.z + picked.centre[2])]; }));
+  pos.needsUpdate = true; picked.mesh.geometry.computeVertexNormals();
+  const keep = picked; pick(keep); changed(true); status("Corners joined.", "ok");
+};
+$("cutCorners").onclick = () => {
+  if (!picked || !cornerSel.length) { status("Click the corners to remove first (Shift+click picks more).", "warn"); return; }
+  const gone = new Set(picked.cut);
+  cornerSel.forEach(k => cornerGroups[k].forEach(i => gone.add(i)));
+  picked.cut = [...gone].sort((a, b) => a - b);
+  picked.mesh.geometry.dispose(); picked.mesh.geometry = buildMesh(picked.part, picked.centre, picked.edits, picked.cut);
+  const keep = picked; pick(keep); changed(true); status("Corners removed, with the faces that used them.", "ok");
+};
+$("cornerReset").onclick = () => {
+  if (!picked) return;
+  picked.edits = {}; picked.cut = []; picked.mesh.geometry.dispose(); picked.mesh.geometry = buildMesh(picked.part, picked.centre, picked.edits, picked.cut);
+  const keep = picked; pick(keep); changed(true); status("Corner edits undone for this piece.", "ok");
+};
+
+// ---------- panel
+function syncPanel() {
+  const pc = picked, on = !!pc, obj = target();
+  document.querySelectorAll("#pieceBox button, #pieceBox input, #tex, #copyTex, #repU, #repV, #tint, #tintReset, #dup, #mirror, #del").forEach(e => e.disabled = !on);
+  document.querySelector('[data-mode="corners"]').disabled = !on || sel.length > 1;
+  if (!pc) { $("badge").textContent = pieces.length + " pieces · pick one to change it (Shift+click picks more)"; return; }
+  const p = posToGame(obj.position), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion(...quatToGame(obj.quaternion)), "YXZ");
+  const rot = [e.x * R2D, e.y * R2D, e.z * R2D];
+  for (let k = 0; k < 3; k++) {
+    if (document.activeElement !== $("p" + k)) $("p" + k).value = p[k].toFixed(3);
+    if (document.activeElement !== $("r" + k)) $("r" + k).value = rot[k].toFixed(1);
+    if (document.activeElement !== $("s" + k)) $("s" + k).value = [obj.scale.x, obj.scale.y, obj.scale.z][k].toFixed(3);
+  }
+  $("tex").value = pc.tex || "";
+  $("repU").value = pc.rep[0]; $("repUv").textContent = pc.rep[0].toFixed(2);
+  $("repV").value = pc.rep[1]; $("repVv").textContent = pc.rep[1].toFixed(2);
+  $("tint").value = pc.tint || "#ffffff";
+  $("badge").textContent = (sel.length > 1 ? sel.length + " pieces together" : shortName(pc.part) + " (" + pc.part.prefab + ")") + " · at side " + p[0].toFixed(2) + ", height " + p[1].toFixed(2) + ", forward " + p[2].toFixed(2) + " m";
+}
+// typed numbers: game axes (x right, y up, z forward), turn in degrees (Unity Euler order)
+function readNums() {
+  const obj = target();
+  if (!obj) return;
+  const n = id => parseFloat($(id).value);
+  const p = [n("p0"), n("p1"), n("p2")], r = [n("r0"), n("r1"), n("r2")], s = [n("s0"), n("s1"), n("s2")];
+  if (p.every(isFinite)) obj.position.copy(posFromGame(p));
+  if (r.every(isFinite)) { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * D2R, r[1] * D2R, r[2] * D2R, "YXZ")); obj.quaternion.copy(quatFromGame([q.x, q.y, q.z, q.w])); }
+  if (s.every(x => isFinite(x) && Math.abs(x) > 0.001)) obj.scale.set(s[0], s[1], s[2]);
+  updateDots(); changed(true);
+}
+["p0", "p1", "p2", "r0", "r1", "r2", "s0", "s1", "s2"].forEach(id => $(id).addEventListener("change", readNums));
+$("boxPick").onclick = () => setBox(!boxOn);
+function setModeOnly(m) {
+  mode = m;
+  if (m !== "corners" && boxOn) setBox(false);
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  $("cornerNote").hidden = $("cornerBtns").hidden = m !== "corners";
+}
+function setMode(m) {
+  const oneUnit = sel.length > 1 && sel[0].unit && sel.every(p => p.unit === sel[0].unit);
+  if (m === "corners" && oneUnit) { status("Corners: click the joined piece you want to change.", "ok"); ungroup(); sel = []; picked = null; }
+  else if (m === "corners" && sel.length > 1) { status("Corners work on one piece at a time.", "warn"); return; }
+  mode = m;
+  if (m !== "corners" && boxOn) setBox(false);
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  $("cornerNote").hidden = $("cornerBtns").hidden = m !== "corners";
+  $("hint").textContent = m === "corners" ? "Click a corner dot to pick it · Shift+click adds more · drag the arrows to move them" : "Click a piece to pick it · drag the handles to change it · drag the background to turn the view · right drag slides · wheel zooms · Ctrl+Z undoes";
+  if (picked) pick(sel.slice()); else pick(null);
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+function refreshMaterial(pc) { const old = pc.mesh.material; pc.mesh.material = material(pc); if (old.map) old.map.dispose(); old.dispose(); if (pc === picked && pc.mesh.material.emissive) pc.mesh.material.emissive.set(0x2a1a10); }
+// texture, repeat and tint go on every picked piece
+$("tex").addEventListener("change", () => { sel.forEach(p => { p.tex = $("tex").value; refreshMaterial(p); }); changed(true); });
+for (const [id, k] of [["repU", 0], ["repV", 1]]) {
+  $(id).addEventListener("input", () => { const v = parseFloat($(id).value); $(id + "v").textContent = v.toFixed(2); sel.forEach(p => { p.rep[k] = v; if (p.mesh.material.map) p.mesh.material.map.repeat.set(p.rep[0], p.rep[1]); }); changed(false); });
+  $(id).addEventListener("change", () => changed(true));
+}
+$("tint").addEventListener("input", () => { sel.forEach(p => { p.tint = $("tint").value; p.mesh.material.color.set(p.tint); }); changed(false); });
+$("tint").addEventListener("change", () => changed(true));
+$("tintReset").onclick = () => { sel.forEach(p => { p.tint = "#ffffff"; refreshMaterial(p); }); syncPanel(); changed(true); };
+let copyingTex = false;
+$("copyTex").onclick = () => { copyingTex = !copyingTex; $("copyTex").setAttribute("aria-pressed", String(copyingTex)); if (copyingTex) status("Now click the piece whose texture you want.", "ok"); };
+
+// duplicate, mirror, remove: every picked piece; the new copies become the picked ones
+$("dup").onclick = () => {
+  if (!sel.length) return;
+  const made = newUnits(sel.map(p => { const d = JSON.parse(JSON.stringify(pieceData(p))); d.pos[0] += 0.3; if (d.pivot) d.pivot[0] += 0.3; return d; })).map(pieceFromData);
+  pick(made); changed(true);
+};
+// copies of joined pieces form their own unit, not the original's
+function newUnits(list) {
+  const map = {};
+  list.forEach(d => { if (d.unit) d.unit = map[d.unit] || (map[d.unit] = "u" + Date.now().toString(36) + Object.keys(map).length); });
+  return list;
+}
+$("mirror").onclick = () => {
+  if (!sel.length) return;
+  const made = newUnits(sel.map(p => {
+    const d = JSON.parse(JSON.stringify(pieceData(p)));
+    d.pos[0] = -d.pos[0]; d.rot = [d.rot[0], -d.rot[1], -d.rot[2], d.rot[3]]; d.scale[0] = -d.scale[0];
+    if (d.pivot) d.pivot[0] = -d.pivot[0];
+    return d;
+  })).map(pieceFromData);
+  pick(made); changed(true);
+};
+$("del").onclick = () => { if (!sel.length) return; const gone = sel.slice(); ungroup(); gone.forEach(removePiece); pick(null); changed(true); };
+$("all").onclick = () => { if (pieces.length) pick(pieces.slice()); };
+
+// ---------- lists
+function drawPartList() {
+  const pf = $("prefab").value;
+  $("partList").innerHTML = "";
+  PARTS.filter(p => p.prefab === pf).forEach(p => {
+    const s = sizeOf(p).size, b = document.createElement("button");
+    b.innerHTML = "<span></span><small></small>";
+    b.firstChild.textContent = "+ " + shortName(p);
+    b.lastChild.textContent = s.map(x => x.toFixed(1)).join("×") + " m";
+    b.title = p.path + (p.tex ? " · " + p.tex : "");
+    b.onclick = () => { const pc = addPiece(p); pick(pc); changed(true); status("Added " + shortName(p) + ".", "ok"); };
+    $("partList").append(b);
+  });
+}
+function drawPieceList() {
+  $("pieceList").innerHTML = pieces.length ? "" : "<p class='note'>Nothing yet: add a piece above.</p>";
+  pieces.forEach(pc => {
+    const b = document.createElement("button");
+    b.innerHTML = "<span></span><small></small>";
+    b.firstChild.textContent = shortName(pc.part);
+    b.lastChild.textContent = pc.part.prefab + (pc.unit ? " · joined" : "");
+    b.setAttribute("aria-pressed", String(sel.includes(pc)));
+    b.onclick = e => pick(pc, e.shiftKey);
+    $("pieceList").append(b);
+  });
+}
+
+// ---------- views
+function setView(v) {
+  const box = new THREE.Box3(); pieces.forEach(p => box.expandByObject(p.mesh));
+  const c = box.isEmpty() ? new THREE.Vector3(0, 1, 0) : box.getCenter(new THREE.Vector3());
+  const r = box.isEmpty() ? 3 : Math.max(2, box.getSize(new THREE.Vector3()).length());
+  const dir = { side: [1, 0.05, 0], front: [0, 0.05, 1], top: [0.001, 1, 0.001], "34": [0.9, 0.5, 0.9] }[v], l = Math.hypot(...dir), d = r * 1.4;
+  orbit.target.copy(c);
+  camera.position.set(c.x + dir[0] / l * d, c.y + dir[1] / l * d, c.z + dir[2] / l * d);
+  orbit.update();
+}
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
+$("showRider").onclick = () => { rider.visible = !rider.visible; $("showRider").setAttribute("aria-pressed", String(rider.visible)); };
+$("showWater").onclick = () => { water.visible = !water.visible; $("showWater").setAttribute("aria-pressed", String(water.visible)); };
+
+// ---------- undo (Ctrl+Z): a snapshot after every finished change
+const undo = [];
+function snapshot() { return JSON.stringify(pieces.map(pieceData)); }
+function restore(s) {
+  ungroup();
+  pieces.slice().forEach(removePiece);
+  JSON.parse(s).forEach(pieceFromData);
+  pick(null); drawPieceList();
+}
+document.addEventListener("keydown", e => {
+  if (!riderOn && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || "")) {
+    e.preventDefault();
+    if (undo.length < 2) { status("Nothing to undo.", "warn"); return; }
+    undo.pop(); restore(undo[undo.length - 1]); save(); status("Undone.", "ok");
+  }
+});
+
+// ---------- saving: db doc board/main = { pieces: [...], savedAt }, numbers in the game's frame
+let db = null, saveTimer = null;
+function changed(done) {
+  syncPanel();
+  if (done) { const s = snapshot(); if (undo[undo.length - 1] !== s) { undo.push(s); if (undo.length > 60) undo.shift(); } }
+  save();
+}
+function save() {
+  if (!db) { status("Changes stay in this page only: saving needs a signed-in view.", "warn"); return; }
+  status("Saving…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 700);
+}
+async function flush() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!db) return;
+  try {
+    await db.doc("board/main").set({ pieces: pieces.map(pieceData), savedAt: new Date().toISOString() });
+    status("Saved " + pieces.length + " piece" + (pieces.length === 1 ? "" : "s") + ". Tell Claude when you're done.", "ok");
+  } catch (e) { status("Could not save (" + (e && e.code || "error") + "). Change something again to retry.", "warn"); }
+}
+window.addEventListener("pagehide", () => { if (saveTimer) flush(); });
+async function connect() {
+  if (!window.claude || !window.claude.use) { status("Changes stay in this page only: saving needs the published page.", "warn"); return; }
+  db = await claude.use("db");
+  if (!db) { status("Changes stay in this page only: saving needs a signed-in view.", "warn"); return; }
+  try {
+    const snap = await db.doc("board/main").get();
+    const d = snap && snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null;   // writable copy
+    if (d && d.pieces && d.pieces.length) {
+      d.pieces.forEach(pieceFromData);
+      drawPieceList(); setView("34");
+      status("Loaded your board: " + d.pieces.length + " pieces.", "ok");
+    } else status("A new board. Add pieces from the list.", "ok");
+    undo.length = 0; undo.push(snapshot());
+  } catch (e) { status("Could not read the saved board. Saving still works.", "warn"); }
+}
+
+// ---------- the rider: the game's character (Skysail's export), posed in code like the mod will do it
+// db doc rider/main = { stand [x,y,z] game, yaw °, grips {L,R} and feet {L,R} in game coords (sail upright, no tilt),
+//   keys { name: { lean °, drop m, side °, pose { bone: [x,y,z] Unity Euler ° added to the bone } } } }
+// Each frame: bones from their rest + the moment's turns; the whole body leans/crouches about the feet; then the legs
+// reach the feet spots and the arms the wishbone grips (two-bone IK), so the hands stay on the wishbone as it tilts.
+const KEYS = [["ride", "Riding"], ["hang", "Strong wind (hanging out)"], ["crouch", "Before a jump (crouched)"], ["air", "In the air"], ["whip", "When the sail whips over"]];
+const KEY0 = { ride: [10, 0.08, 0], hang: [32, 0.12, 0], crouch: [10, 0.32, 0], air: [5, 0.2, 0], whip: [-5, 0.15, 0] };
+const BODY = [["Hand", "Hand"], ["Foot", "Foot"], ["Shoulder", "Shoulder"], ["Head", "Head", 1], ["Neck", "Neck", 1], ["Spine2", "Chest", 1], ["Spine1", "Belly", 1], ["Spine", "Waist", 1], ["Hips", "Hips", 1]];
+let PLAYER = null, riderOn = false, riderRoot = null, RD = null, riderDb = null, riderTimer = null, pickWhat = "", playing = false;
+const rb = [], rbIdx = {};        // rider bones: { n, p, kids, restWInv, rest {lpos,lrot}, L, W, skin }
+const rmesh = [];                  // { mesh, rest Float32Array, b, n }
+const DEG = Math.PI / 180, V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, ONE = new V3(1, 1, 1);
+const qU = q => new Q4(q[0], -q[1], -q[2], q[3]);
+function unityEuler(x, y, z) {
+  const qx = new Q4().setFromAxisAngle(new V3(1, 0, 0), x * DEG), qy = new Q4().setFromAxisAngle(new V3(0, 1, 0), y * DEG), qz = new Q4().setFromAxisAngle(new V3(0, 0, 1), z * DEG);
+  const u = qy.multiply(qx).multiply(qz);
+  return new Q4(u.x, -u.y, -u.z, u.w);
+}
+function buildRider() {
+  riderRoot = new THREE.Group(); scene.add(riderRoot);
+  PLAYER.bones.forEach((b, i) => {
+    const restW = new M4().compose(new V3(-b.pos[0], b.pos[1], b.pos[2]), qU(b.rot), ONE);
+    rb.push({ n: b.n, p: b.p, kids: [], restW, restWInv: restW.clone().invert(), L: new M4(), W: new M4(), skin: new M4() });
+    if (rbIdx[b.n] === undefined) rbIdx[b.n] = i;
+  });
+  rb.forEach((b, i) => {
+    if (b.p >= 0) rb[b.p].kids.push(i);
+    const local = b.p < 0 ? b.restW.clone() : new M4().multiplyMatrices(rb[b.p].restWInv, b.restW);
+    const lpos = new V3(), lrot = new Q4(); local.decompose(lpos, lrot, new V3()); b.rest = { lpos, lrot };
+  });
+  PLAYER.parts.forEach(pt => {
+    const n = pt.v.length / 3, rest = new Float32Array(pt.v.length);
+    for (let i = 0; i < n; i++) { rest[i * 3] = -pt.v[i * 3]; rest[i * 3 + 1] = pt.v[i * 3 + 1]; rest[i * 3 + 2] = pt.v[i * 3 + 2]; }
+    const idx = []; for (let i = 0; i < pt.t.length; i += 3) idx.push(pt.t[i], pt.t[i + 2], pt.t[i + 1]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(rest.slice(), 3));
+    if (pt.uv && pt.uv.length === n * 2) g.setAttribute("uv", new THREE.Float32BufferAttribute(pt.uv, 2));
+    g.setIndex(idx);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide });
+    if (pt.col) mat.color.setRGB(pt.col[0], pt.col[1], pt.col[2]);
+    if (pt.tex) { const t = new THREE.TextureLoader().load("data:image/png;base64," + pt.tex); t.encoding = THREE.sRGBEncoding; mat.map = t; }
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; riderRoot.add(mesh);
+    rmesh.push({ mesh, rest, b: pt.b || [], n });
+  });
+  // the grey stand-in goes; the Rider button now shows the character
+  scene.remove(rider); rider = riderRoot;
+  makeHandles();
+}
+
+// defaults from the board: feet in the two straps (front one = right foot), facing the sail, hands on the near wishbone
+const gameOf = v => posToGame(v);
+function boardTop() { let y = 0.17; pieces.forEach(p => { if (/spalt|floor/i.test(p.key)) y = Math.max(y, new THREE.Box3().setFromObject(p.mesh).max.y); }); return y; }
+function rigPieces() { const s = pieces.find(p => p.unit && /sail/i.test(p.key)); return s ? unitOf(s.unit) : []; }
+function riderDefaults() {
+  const top = boardTop();
+  const straps = pieces.filter(p => /ShieldWoodTower/.test(p.key)).map(p => new THREE.Box3().setFromObject(p.mesh).getCenter(new V3())).sort((a, b) => b.z - a.z);
+  const fR = straps[0] ? gameOf(straps[0]) : [0.05, 0, -0.5], fL = straps[1] ? gameOf(straps[1]) : [0.05, 0, -1];
+  // windward edge: the rider stands out beside the wishbone half he holds (+x), at the straps' length along the board
+  fR[0] = fL[0] = 0.2; fR[1] = fL[1] = r4(top + 0.1);
+  const rig = rigPieces(), sail = rig.find(p => /sail/i.test(p.key)), pv = sail && sail.pivot ? sail.pivot : [0, 1.3, 0.35];
+  const near = (target) => {      // the wishbone corner closest to a spot, on the rider's side (+x)
+    let best = null, bd = 1e9;
+    rig.filter(p => !/sail/i.test(p.key)).forEach(p => {
+      p.mesh.updateMatrixWorld(true);
+      const a = p.mesh.geometry.getAttribute("position");
+      for (let i = 0; i < a.count; i++) { const g = gameOf(new V3(a.getX(i), a.getY(i), a.getZ(i)).applyMatrix4(p.mesh.matrixWorld)); const d = Math.hypot(g[0] - target[0], g[1] - target[1], g[2] - target[2]); if (d < bd) { bd = d; best = g; } }
+    });
+    return best || target;
+  };
+  const keys = {}; KEYS.forEach(([k]) => keys[k] = { lean: KEY0[k][0], drop: KEY0[k][1], side: KEY0[k][2], pose: {} });
+  return { stand: [r4((fR[0] + fL[0]) / 2), r4(top), r4((fR[2] + fL[2]) / 2)], yaw: -90,
+    feet: { L: fL, R: fR }, grips: { R: near([0.15, pv[1], pv[2] - 0.35]), L: near([0.15, pv[1], pv[2] - 0.85]) }, keys };
+}
+
+// ---------- the sail's tilt (about the yellow dot, across the board) and its belly in the wind
+let rigBase = null, sailBase = null;
+function tiltMatrix(deg) {
+  const s = rigPieces()[0]; if (!s || !s.pivot) return new M4();
+  const p = posFromGame(s.pivot);
+  return new M4().makeTranslation(p.x, p.y, p.z).multiply(new M4().makeRotationX(deg * DEG)).multiply(new M4().makeTranslation(-p.x, -p.y, -p.z));
+}
+function holdRig(on) {
+  const rig = rigPieces();
+  if (on) {
+    rigBase = rig.map(p => { p.mesh.updateMatrix(); return { p, m: p.mesh.matrix.clone() }; });
+    rig.forEach(p => p.mesh.matrixAutoUpdate = false);
+    const sail = rig.find(p => /sail/i.test(p.key));
+    sailBase = sail ? bellyPrep(sail) : null;
+  } else {
+    rig.forEach(p => { p.mesh.matrixAutoUpdate = true; p.mesh.updateMatrix(); });
+    if (sailBase) { const a = sailBase.pc.mesh.geometry.getAttribute("position"); a.array.set(sailBase.base); a.needsUpdate = true; sailBase.pc.mesh.geometry.computeVertexNormals(); }
+    rigBase = sailBase = null;
+  }
+}
+// per corner: how far across the sail it sits (0 at the mast, 1 at the back edge) and how high, from the sail's outline
+function bellyPrep(pc) {
+  const g = pc.mesh.geometry, a = g.getAttribute("position"), base = a.array.slice(), ix = g.getIndex().array;
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], used = new Set(ix);
+  used.forEach(i => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], base[i * 3 + k]); hi[k] = Math.max(hi[k], base[i * 3 + k]); } });
+  const sc = [pc.mesh.scale.x, pc.mesh.scale.y, pc.mesh.scale.z].map(Math.abs);
+  const ext = [0, 1, 2].map(k => (hi[k] - lo[k]) * sc[k]);
+  const thin = ext.indexOf(Math.min(...ext));
+  // the axis that points up in the world is the height; the third one runs across the sail
+  const q = pc.mesh.quaternion, ups = [0, 1, 2].map(k => Math.abs(new V3(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0).applyQuaternion(q).y));
+  const others = [0, 1, 2].filter(k => k !== thin), up = ups[others[0]] > ups[others[1]] ? others[0] : others[1], across = others.find(k => k !== up);
+  const w = new Float32Array(a.count), chord = new Float32Array(a.count), sNear = new Float32Array(a.count);
+  used.forEach(i => {
+    const h = base[i * 3 + up];
+    let mn = 1e9, mx = -1e9;
+    for (let t = 0; t < ix.length; t += 3) for (let e = 0; e < 3; e++) {
+      const p = ix[t + e], r = ix[t + (e + 1) % 3], hp = base[p * 3 + up], hr = base[r * 3 + up];
+      if ((hp - h) * (hr - h) > 0 || hp === hr) continue;
+      const u = base[p * 3 + across] + (base[r * 3 + across] - base[p * 3 + across]) * (h - hp) / (hr - hp);
+      mn = Math.min(mn, u); mx = Math.max(mx, u);
+    }
+    if (mx <= mn) return;
+    const s = Math.min(1, Math.max(0, (base[i * 3 + across] - mn) / (mx - mn)));
+    const v = (h - lo[up]) / Math.max(1e-6, hi[up] - lo[up]);
+    w[i] = Math.sin(Math.PI * s) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, v))), 0.5);
+    chord[i] = (mx - mn) * sc[across]; sNear[i] = s;
+  });
+  return { pc, base, thin, across, sc, w, chord, s: sNear };
+}
+function belly(time, wind) {
+  if (!sailBase) return;
+  const { pc, base, thin, sc, w, chord, s } = sailBase, a = pc.mesh.geometry.getAttribute("position");
+  // fills away from the rider
+  const n = new V3(thin === 0 ? 1 : 0, thin === 1 ? 1 : 0, thin === 2 ? 1 : 0).applyQuaternion(pc.mesh.quaternion);
+  const toRider = riderRoot ? riderRoot.position.clone().sub(new THREE.Box3().setFromObject(pc.mesh).getCenter(new V3())) : new V3(1, 0, 0);
+  const sign = n.dot(toRider) > 0 ? -1 : 1;
+  const arr = a.array; arr.set(base);
+  for (let i = 0; i < a.count; i++) {
+    if (!w[i]) continue;
+    const gust = 1 + 0.08 * Math.sin(time * 2.3 + s[i] * 2);
+    const fill = wind * 0.09 * chord[i] * w[i] * gust;                                       // a curved belly, deepest in the middle
+    const flap = (1 - wind) * 0.05 * Math.sin(time * 9 + s[i] * 7) * s[i] * s[i];            // a slack sail flaps at its back edge
+    arr[i * 3 + thin] += sign * (fill + flap) / Math.max(1e-6, sc[thin]);
+  }
+  a.needsUpdate = true; pc.mesh.geometry.computeVertexNormals();
+}
+
+// ---------- posing
+const tmpA = new V3(), tmpB = new V3(), tmpC = new V3();
+function refk(i) { rb[i].kids.forEach(c => { rb[c].W.multiplyMatrices(rb[i].W, rb[c].L); refk(c); }); }
+function turnBone(i, q, about) {
+  const b = rb[i];
+  b.W.premultiply(new M4().makeTranslation(-about.x, -about.y, -about.z)).premultiply(new M4().makeRotationFromQuaternion(q)).premultiply(new M4().makeTranslation(about.x, about.y, about.z));
+  if (b.p >= 0) b.L.multiplyMatrices(new M4().copy(rb[b.p].W).invert(), b.W); else b.L.copy(b.W);
+  refk(i);
+}
+const posOf = (i, v) => v.setFromMatrixPosition(rb[i].W);
+// two-bone reach: upper (a), lower (b), end (c) to target t; the middle joint bends toward pole
+function reach(a, b, c, t, pole) {
+  const A = posOf(a, new V3()), B = posOf(b, new V3()), C = posOf(c, new V3());
+  const la = A.distanceTo(B), lb = B.distanceTo(C);
+  const toT = t.clone().sub(A), d = Math.min(Math.max(toT.length(), 1e-3), la + lb - 1e-4), dir = toT.normalize();
+  const cosA = Math.min(1, Math.max(-1, (la * la + d * d - lb * lb) / (2 * la * d))), sinA = Math.sqrt(1 - cosA * cosA);
+  const side = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir))); if (side.lengthSq() < 1e-8) side.set(0, -1, 0); side.normalize();
+  const B2 = A.clone().add(dir.clone().multiplyScalar(la * cosA)).add(side.multiplyScalar(la * sinA));
+  turnBone(a, new Q4().setFromUnitVectors(B.clone().sub(A).normalize(), B2.clone().sub(A).normalize()), A);
+  const Bn = posOf(b, new V3()), Cn = posOf(c, new V3()), C2 = A.clone().add(dir.clone().multiplyScalar(d));
+  turnBone(b, new Q4().setFromUnitVectors(Cn.sub(Bn).normalize(), C2.sub(Bn).normalize()), Bn);
+}
+function poseRider(tiltDeg) {
+  if (!riderRoot || !RD) return;
+  const key = RD.keys[$("keySel").value] || RD.keys.ride;
+  riderRoot.position.copy(posFromGame(RD.stand));
+  riderRoot.quaternion.copy(quatFromGame([0, Math.sin(RD.yaw * DEG / 2), 0, Math.cos(RD.yaw * DEG / 2)]));
+  riderRoot.updateMatrixWorld(true);
+  const hips = rbIdx["Hips"];
+  rb.forEach((b, i) => {
+    const lrot = b.rest.lrot.clone(), off = key.pose[b.n];
+    if (off) lrot.multiply(unityEuler(off[0], off[1], off[2]));
+    b.L.compose(b.rest.lpos, lrot, ONE);
+    if (b.p < 0) b.W.copy(b.L); else b.W.multiplyMatrices(rb[b.p].W, b.L);
+    if (i === hips) {
+      // the whole body: crouch, then lean back and sway about the feet (rider's ground between the feet)
+      const M = new M4().makeRotationX(-key.lean * DEG).multiply(new M4().makeRotationZ(key.side * DEG)).multiply(new M4().makeTranslation(0, -key.drop, 0));
+      b.W.premultiply(M);
+      b.L.multiplyMatrices(new M4().copy(rb[b.p].W).invert(), b.W);
+    }
+  });
+  const inv = riderRoot.matrixWorld.clone().invert(), T = tiltMatrix(tiltDeg);
+  const local = g => posFromGame(g).applyMatrix4(inv);
+  const atTilt = g => posFromGame(g).applyMatrix4(T).applyMatrix4(inv);
+  // the hands always reach the wishbone: when an arm is too short, the body comes closer (the feet stay put)
+  const wristOf = (side, s) => { const sh = posOf(rbIdx[side + "Arm"], new V3()), grip = atTilt(RD.grips[s]); return grip.clone().add(sh.clone().sub(grip).normalize().multiplyScalar(0.07)); };
+  for (let it = 0; it < 3; it++) {
+    let worst = 0, pull = new V3();
+    ["Left", "Right"].forEach((side, k) => {
+      const a = posOf(rbIdx[side + "Arm"], new V3()), b = posOf(rbIdx[side + "ForeArm"], new V3()), c = posOf(rbIdx[side + "Hand"], new V3());
+      const w = wristOf(side, k ? "R" : "L"), over = a.distanceTo(w) - (a.distanceTo(b) + b.distanceTo(c)) * 0.97;
+      if (over > worst) { worst = over; pull = w.clone().sub(a).normalize(); }
+    });
+    if (worst <= 0.002) break;
+    const h = rb[hips];
+    h.W.premultiply(new M4().makeTranslation(pull.x * worst, pull.y * worst, pull.z * worst));
+    h.L.multiplyMatrices(new M4().copy(rb[h.p].W).invert(), h.W); refk(hips);
+  }
+  // legs to the feet spots (knees forward), arms to the grips (elbows down and out)
+  [["L", 1], ["R", -1]].forEach(([s, out]) => {
+    const side = s === "L" ? "Left" : "Right";
+    reach(rbIdx[side + "UpLeg"], rbIdx[side + "Leg"], rbIdx[side + "Foot"], local(RD.feet[s]), new V3(0, 0.3, 1));
+    reach(rbIdx[side + "Arm"], rbIdx[side + "ForeArm"], rbIdx[side + "Hand"], wristOf(side, s), new V3(out * 0.6, -1, -0.4));
+  });
+  rb.forEach(b => b.skin.multiplyMatrices(b.W, b.restWInv));
+  rmesh.forEach(r => {
+    const a = r.mesh.geometry.getAttribute("position");
+    for (let i = 0; i < r.n; i++) { tmpA.set(r.rest[i * 3], r.rest[i * 3 + 1], r.rest[i * 3 + 2]).applyMatrix4(rb[r.b[i] || 0].skin); a.setXYZ(i, tmpA.x, tmpA.y, tmpA.z); }
+    a.needsUpdate = true; r.mesh.geometry.computeVertexNormals();
+  });
+}
+let lastPose = "";
+function riderTick(time) {
+  if (!riderRoot || !RD || !riderRoot.visible) return;
+  let tilt = 0, wind = 0;
+  if (riderOn) {
+    if (playing) {
+      tilt = 5 * Math.sin(time * 0.9); wind = 0.55 + 0.45 * Math.sin(time * 0.37);
+      $("tilt").value = tilt; $("wind").value = wind; $("tiltV").textContent = tilt.toFixed(1) + "°"; $("windV").textContent = wind.toFixed(2);
+    } else { tilt = +$("tilt").value; wind = +$("wind").value; }
+    const T = tiltMatrix(tilt);
+    if (rigBase) rigBase.forEach(r => { r.p.mesh.matrix.multiplyMatrices(T, r.m); r.p.mesh.matrixWorldNeedsUpdate = true; });
+    belly(time, wind);
+  }
+  // pose again only when something changed (or the sail moves)
+  const sig = riderOn ? tilt.toFixed(2) + JSON.stringify(RD) + $("keySel").value : "still" + JSON.stringify(RD) + $("keySel").value;
+  if (sig !== lastPose) { lastPose = sig; poseRider(riderOn ? tilt : 0); }
+  placeHandles(riderOn ? tilt : 0);
+}
+
+// ---------- rider panel
+KEYS.forEach(([k, label]) => { const o = document.createElement("option"); o.value = k; o.textContent = label; $("keySel").append(o); });
+BODY.forEach(([k, label]) => { const o = document.createElement("option"); o.value = k; o.textContent = label; $("boneSel").append(o); });
+const boneName = () => { const p = BODY.find(x => x[0] === $("boneSel").value); return p[2] ? p[0] : ($("sideSel").value === "L" ? "Left" : "Right") + p[0]; };
+const curKey = () => RD.keys[$("keySel").value];
+function syncRider() {
+  if (!RD) return;
+  const k = curKey();
+  $("st0").value = RD.stand[0].toFixed(3); $("st1").value = RD.stand[1].toFixed(3); $("st2").value = RD.stand[2].toFixed(3); $("stYaw").value = RD.yaw.toFixed(0);
+  $("lean").value = k.lean; $("leanV").textContent = k.lean.toFixed(0) + "°";
+  $("drop").value = k.drop; $("dropV").textContent = k.drop.toFixed(2) + " m";
+  $("side").value = k.side; $("sideV").textContent = k.side.toFixed(0) + "°";
+  $("sideSel").disabled = !!BODY.find(x => x[0] === $("boneSel").value)[2];
+  const o = k.pose[boneName()] || [0, 0, 0];
+  ["bx", "by", "bz"].forEach((id, i) => { $(id).value = o[i]; $(id + "V").textContent = o[i].toFixed(0) + "°"; });
+  const list = Object.keys(k.pose).map(n => n + " " + k.pose[n].map(v => v.toFixed(0)).join("/"));
+  $("boneNote").textContent = list.length ? "Changed in this moment: " + list.join(", ") : "No body part turned in this moment yet. Arms and legs follow the grips by themselves.";
+  $("tiltV").textContent = (+$("tilt").value).toFixed(1) + "°"; $("windV").textContent = (+$("wind").value).toFixed(2);
+  ["gripL", "gripR", "footL", "footR"].forEach(id => $(id).setAttribute("aria-pressed", String(pickWhat === id)));
+}
+function riderChanged() { syncRider(); if (!riderDb) { status("Rider changes stay in this page only: saving needs the published page.", "warn"); return; } clearTimeout(riderTimer); riderTimer = setTimeout(riderFlush, 700); status("Saving…"); }
+async function riderFlush() {
+  clearTimeout(riderTimer); riderTimer = null;
+  if (!riderDb || !RD) return;
+  try { await riderDb.doc("rider/main").set(Object.assign({}, RD, { savedAt: new Date().toISOString() })); status("Rider saved. Tell Claude when you're done.", "ok"); }
+  catch (e) { status("Could not save the rider (" + (e && e.code || "error") + "). Change something again to retry.", "warn"); }
+}
+window.addEventListener("pagehide", () => { if (riderTimer) riderFlush(); });
+$("riderMode").onclick = () => {
+  if (!PLAYER) { status("The character is still loading.", "warn"); return; }
+  if (!riderOn && !rigPieces().length) { status("Join the sail and the wishbone with \"Make one\" first.", "warn"); return; }
+  riderOn = !riderOn;
+  pick(null);
+  if (riderOn && !RD) { RD = riderDefaults(); riderChanged(); }
+  holdRig(riderOn);
+  if (!riderOn) { playing = false; $("play").setAttribute("aria-pressed", "false"); pickWhat = ""; gizmo.detach(); }
+  rider.visible = true; $("showRider").setAttribute("aria-pressed", "true");
+  $("riderMode").setAttribute("aria-pressed", String(riderOn));
+  $("riderMode").textContent = riderOn ? "Back to building the board" : "Pose the rider";
+  $("riderTools").hidden = !riderOn;
+  document.querySelectorAll(".rail > section.build").forEach(s => s.style.display = riderOn ? "none" : "");
+  $("hint").textContent = riderOn ? "Drag the background to turn the view · right drag slides · wheel zooms" : "Click a piece to pick it · drag the handles to change it · drag the background to turn the view · right drag slides · wheel zooms · Ctrl+Z undoes";
+  lastPose = ""; syncRider();
+};
+["st0", "st1", "st2"].forEach((id, i) => $(id).addEventListener("change", () => { const v = parseFloat($(id).value); if (isFinite(v)) { RD.stand[i] = r4(v); riderChanged(); } else syncRider(); }));
+$("stYaw").addEventListener("change", () => { const v = parseFloat($("stYaw").value); if (isFinite(v)) { RD.yaw = v; riderChanged(); } else syncRider(); });
+[["lean", "lean"], ["drop", "drop"], ["side", "side"]].forEach(([id, f]) => $(id).addEventListener("input", () => { curKey()[f] = +$(id).value; riderChanged(); }));
+["bx", "by", "bz"].forEach(id => $(id).addEventListener("input", () => {
+  const o = [+$("bx").value, +$("by").value, +$("bz").value], n = boneName(), k = curKey();
+  if (o.every(v => !v)) delete k.pose[n]; else k.pose[n] = o;
+  riderChanged();
+}));
+$("keySel").onchange = syncRider; $("boneSel").onchange = syncRider; $("sideSel").onchange = syncRider;
+$("boneReset").onclick = () => { delete curKey().pose[boneName()]; riderChanged(); };
+$("keyReset").onclick = () => { const k = $("keySel").value; RD.keys[k] = { lean: KEY0[k][0], drop: KEY0[k][1], side: KEY0[k][2], pose: {} }; riderChanged(); };
+["gripL", "gripR", "footL", "footR"].forEach(id => $(id).onclick = () => grabHandle(pickWhat === id ? "" : id));
+$("tilt").addEventListener("input", syncRider); $("wind").addEventListener("input", syncRider);
+$("play").onclick = () => { playing = !playing; $("play").setAttribute("aria-pressed", String(playing)); };
+// ---------- handles: a ball on each hand and foot, dragged with the same arrows as the pieces
+const handles = {};
+function makeHandles() {
+  [["gripL", 0xf2c230], ["gripR", 0xf2c230], ["footL", 0x3a8fd8], ["footR", 0x3a8fd8]].forEach(([id, c]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 18, 12), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: 0.85 }));
+    m.renderOrder = 998; m.visible = false; m.userData.handle = id; scene.add(m); handles[id] = m;
+  });
+}
+const handleSide = id => id.endsWith("L") ? "L" : "R";
+function placeHandles(tilt) {
+  if (!RD) return;
+  const T = tiltMatrix(tilt);
+  Object.entries(handles).forEach(([id, m]) => {
+    m.visible = riderOn;
+    if (gizmo.dragging && gizmo.object === m) return;
+    if (id.startsWith("grip")) m.position.copy(posFromGame(RD.grips[handleSide(id)]).applyMatrix4(T));
+    else m.position.copy(posFromGame(RD.feet[handleSide(id)]));
+  });
+}
+function grabHandle(id) {
+  pickWhat = id;
+  if (id) { gizmo.attach(handles[id]); gizmo.setMode("translate"); status((id.startsWith("grip") ? "Hand" : "Foot") + " picked: drag the arrows.", "ok"); }
+  else gizmo.detach();
+  syncRider();
+}
+function handleMoved() {
+  const m = gizmo.object, id = m && m.userData.handle; if (!id) return;
+  if (id.startsWith("grip")) RD.grips[handleSide(id)] = gameOf(m.position.clone().applyMatrix4(tiltMatrix(+$("tilt").value).invert()));   // kept in the upright sail's frame
+  else RD.feet[handleSide(id)] = gameOf(m.position);
+  syncRider();
+}
+function riderClick(ray) {
+  const hit = ray.intersectObjects(Object.values(handles).filter(m => m.visible))[0];
+  grabHandle(hit ? hit.object.userData.handle : "");
+}
+async function loadRider() {
+  try { const r = await fetch("data/player.json"); if (!r.ok) throw new Error(r.status); PLAYER = await r.json(); buildRider(); }
+  catch (e) { status("Could not load the character (data/player.json).", "warn"); return; }
+  if (window.claude && window.claude.use) riderDb = await claude.use("db");
+  if (riderDb) {
+    try { const s = await riderDb.doc("rider/main").get(); const d = s && s.exists ? s.data() : null; if (d && d.keys) { RD = JSON.parse(JSON.stringify(d));   // a writable copy: what the database hands back is read-only
+      KEYS.forEach(([k]) => { if (!RD.keys[k]) RD.keys[k] = { lean: KEY0[k][0], drop: KEY0[k][1], side: KEY0[k][2], pose: {} }; }); delete RD.savedAt; } }
+    catch (e) { }
+  }
+  if (!RD && rigPieces().length) RD = riderDefaults();
+  syncRider();
+}
+
+// ---------- start
+async function start() {
+  initScene();
+  try { const r = await fetch("data/parts.json"); if (!r.ok) throw new Error(r.status); PARTS = (await r.json()).parts; }
+  catch (e) { status("Could not load the game pieces (data/parts.json). Reload the page.", "warn"); return; }
+  const seen = {};
+  PARTS.forEach(p => { const k = p.prefab + "|" + p.path; seen[k] = (seen[k] || 0) + 1; p.key = k + "|" + (seen[k] - 1); if (!PREFABS.includes(p.prefab)) PREFABS.push(p.prefab); });
+  $("prefab").innerHTML = PREFABS.map(p => `<option value="${p}">${p}</option>`).join("");
+  $("prefab").value = "Raft";
+  $("prefab").addEventListener("change", drawPartList);
+  const texs = [...new Set(PARTS.map(p => p.tex).filter(Boolean))].sort();
+  $("tex").innerHTML = `<option value="">None (plain colour)</option>` + texs.map(t => `<option value="${t}">${t.replace(/\.png$/, "")}</option>`).join("");
+  drawPartList(); drawPieceList(); syncPanel(); setView("34");
+  undo.push(snapshot());
+  await connect();
+  await loadRider();
+}
+start();
+</script>
