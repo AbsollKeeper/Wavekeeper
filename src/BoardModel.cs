@@ -46,6 +46,7 @@ namespace Wavekeeper
                 MeshRenderer mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = MaterialFor(pd, part, mats);
                 if (pd.Key.IndexOf("Sail", System.StringComparison.OrdinalIgnoreCase) >= 0) go.name = "wk_sail";
+                else if (parent == model && pd.Key.IndexOf("pole", System.StringComparison.OrdinalIgnoreCase) >= 0) go.name = "wk_mast_" + built;   // E works on it too
                 built++;
 
                 // the hull: the board itself (low pieces that are not part of the rig, not the mast, not the fin under it)

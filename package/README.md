@@ -7,17 +7,21 @@ A windsurf board for Valheim. Build it with the hammer, grab the wishbone and ri
 ## What it does
 
 - **A new piece: Windsurf Board.** A small board with a mast and a sail, for one rider. It is faster than a raft and carries nothing. It floats flat and steady, and it does not take damage from landing jumps.
-- **Ride it from the water.** Walk or swim up to the board, look at the wishbone (the bar across the sail) and press **E** ("Let's surf!").
-- **Direct steering.** Hold left or right and the board turns that way at once, with no slow rudder build-up. Let go and it goes straight.
-- **Wave speed.** On the water the board keeps a good speed in every sail stage even with poor wind: about 5, 8 and 11 m/s. Let go of the board and it stops instead of drifting away.
+- **Ride it from the water.** Walk or swim up to the board, look at the wishbone (the bar across the sail) or the mast and press **E** ("Let's surf!"). While you surf, your hands are on the sail: no items or food.
+- **Direct steering.** Hold left or right and the board leans into the turn within half a second, with no slow rudder build-up. Let go and it goes straight.
+- **Wave speed.** On the water the board keeps a good speed in every sail stage even with poor wind: about 5, 7 and 9 m/s. Back reverses at a walking pace (also off a beach), Stop brakes, and when you let go of the board it stops instead of drifting away.
+- **Wind angle.** A side wind is the fastest and turns your speed trails **gold**; a tailwind gives about 80%, and head-on about 55% of the base speed. The wave rush always comes on top in full. Moder's power counts as the ideal wind.
 - **Jumping.** Hold **Jump** to crouch and load the jump (a small yellow bar fills in 1.2 s, and blinks blue when nearly full), then let go to leap. A full jump can be held for 2 s before it is called off. Jumping never throws you off the board.
 - **Wave rush.** Land a real jump (at least 1.2 m high) and you get a speed bonus for a few seconds:
-  - higher jumps give more;
-  - an enemy near you during the jump gives extra;
-  - landing again while the bonus still runs is a **combo** (up to 8x), and each jump **adds** to the running bonus, up to **+200%** (about 15 m/s).
-  - The bonus shows as one buff icon with the total, and the combo is stamped over it as a tilted "3X".
+  - each jump adds to the running bonus: a high one (2.5 m or more, or off a yellow band) more, a lower one less;
+  - landing again while the bonus still runs is a **combo**, up to **8X** = **+70% speed** (about 15 m/s at full sail);
+  - a higher jump, an enemy near you and a longer combo make it last longer (up to 25 s).
+  - The bonus shows as one buff icon with the combo stamped over it as a tilted "3X".
   - A high jump lands with a big splash, a sparkle and a chime.
 - **Yellow wave bands.** While you sail, a flat yellow band with ">>>" arrows appears ahead of you on the water now and then (more often in a storm). Jump while the board is over the band and the jump goes **twice as high**.
+- **Speed trails.** Thin white lines stream behind you like in a racing game: two from the tail, one from the mast top and more in the air the faster you go.
+- **Wake.** The board leaves a golden foam wake that grows with your speed (none below 2 m/s). Ride in another board's wake for **+25% speed** (slipstream).
+- **Board camera.** On the board the camera glides to an over-the-shoulder view. The **arrow keys** move it (left/right, up/down) and it remembers where you put it; the mouse wheel zooms out up to 6 m.
 - **Your rider poses.** Your Viking leans on the wishbone, hangs back at speed, crouches to load a jump, stretches out in the air and pulls the sail when leaping. Other players with the mod see the same poses.
 
 ## Building the board
@@ -37,10 +41,11 @@ The board has 300 health, like the raft. It can be taken apart with the hammer a
 
 | Key | What it does |
 |---|---|
-| E on the wishbone | Get on the board |
+| E on the wishbone or mast | Get on the board |
 | Forward / Back | Sail stages (stop, slow, half, full) |
 | Left / Right | Turn while held |
 | Hold Jump, then let go | Load and leap |
+| Arrow keys (on the board) | Move the camera |
 | E again (looking away from the wishbone) | Get off (the board stops) |
 
 ## Requirements
@@ -82,17 +87,21 @@ Uma prancha de windsurf para Valheim. Construa com o martelo, segure a retranca 
 ## O que faz
 
 - **Uma peça nova: Windsurf Board.** Uma prancha pequena com mastro e vela, para uma pessoa. É mais rápida que a jangada e não carrega nada. Boia reta e firme, e não toma dano ao cair dos pulos.
-- **Suba pela água.** Chegue andando ou nadando, olhe para a retranca (a barra que atravessa a vela) e aperte **E** ("Let's surf!").
-- **Direção direta.** Segure esquerda ou direita e a prancha vira na hora, sem o leme ir carregando aos poucos. Soltou, ela segue reto.
-- **Velocidade nas ondas.** Na água a prancha mantém uma boa velocidade em cada estágio da vela mesmo com pouco vento: uns 5, 8 e 11 m/s. Soltou a prancha, ela para em vez de ir embora sozinha.
+- **Suba pela água.** Chegue andando ou nadando, olhe para a retranca (a barra que atravessa a vela) ou para o mastro e aperte **E** ("Let's surf!"). Surfando, suas mãos estão na vela: nada de itens ou comida.
+- **Direção direta.** Segure esquerda ou direita e a prancha entra na curva em meio segundo, sem o leme ir carregando aos poucos. Soltou, ela segue reto.
+- **Velocidade nas ondas.** Na água a prancha mantém uma boa velocidade em cada estágio da vela mesmo com pouco vento: uns 5, 7 e 9 m/s. Trás dá ré devagar (até para sair da praia), Parar freia, e quando você solta a prancha ela para em vez de ir embora sozinha.
+- **Ângulo do vento.** Vento de lado é o mais rápido e deixa os rastros **dourados**; vento por trás dá uns 80%, e de frente uns 55% da velocidade base. O wave rush sempre soma inteiro por cima. O poder do Moder conta como vento ideal.
 - **Pulo.** Segure **Pular** para agachar e carregar o pulo (uma barrinha amarela enche em 1,2 s e pisca azul quando está quase cheia), depois solte para saltar. Um pulo cheio pode ficar segurado por 2 s antes de ser cancelado. Pular nunca te derruba da prancha.
 - **Wave rush.** Caia de um pulo de verdade (pelo menos 1,2 m de altura) e você ganha um bônus de velocidade por alguns segundos:
-  - pulos mais altos dão mais;
-  - um inimigo perto durante o pulo dá um extra;
-  - cair de novo enquanto o bônus ainda corre é um **combo** (até 8x), e cada pulo **soma** ao bônus que está correndo, até **+200%** (uns 15 m/s).
-  - O bônus aparece como um ícone de buff com o total, e o combo vem carimbado em cima, inclinado, tipo "3X".
+  - cada pulo soma ao bônus que está correndo: um alto (2,5 m ou mais, ou de uma faixa amarela) soma mais, um mais baixo soma menos;
+  - cair de novo enquanto o bônus ainda corre é um **combo**, até **8X** = **+70% de velocidade** (uns 15 m/s com a vela cheia);
+  - pulo mais alto, inimigo por perto e combo maior fazem durar mais (até 25 s).
+  - O bônus aparece como um ícone de buff com o combo carimbado em cima, inclinado, tipo "3X".
   - Um pulo alto cai com um splash grande, um brilho e um som.
 - **Faixas amarelas.** Enquanto você veleja, de vez em quando aparece à sua frente na água uma faixa amarela achatada com setas ">>>" (mais vezes numa tempestade). Pule com a prancha em cima da faixa e o pulo vai **duas vezes mais alto**.
+- **Rastros de velocidade.** Linhas brancas finas saem atrás de você como num jogo de corrida: duas da traseira, uma do topo do mastro e mais no ar quanto mais rápido você vai.
+- **Esteira.** A prancha deixa uma esteira de espuma dourada que cresce com a velocidade (nada abaixo de 2 m/s). Andar na esteira de outra prancha dá **+25% de velocidade** (vácuo).
+- **Câmera da prancha.** Na prancha a câmera desliza para uma vista por cima do ombro. As **setas** movem ela (esquerda/direita, cima/baixo) e ela lembra onde você deixou; a rodinha do mouse afasta até 6 m.
 - **Poses do personagem.** Seu viking se apoia na retranca, pende para trás em velocidade, agacha para carregar o pulo, se estica no ar e puxa a vela ao saltar. Outros jogadores com o mod veem as mesmas poses.
 
 ## Construindo a prancha
@@ -112,10 +121,11 @@ A prancha tem 300 de vida, igual à jangada. Dá para desmontar com o martelo e 
 
 | Tecla | O que faz |
 |---|---|
-| E na retranca | Subir na prancha |
+| E na retranca ou no mastro | Subir na prancha |
 | Frente / Trás | Estágios da vela (parar, devagar, meia, cheia) |
 | Esquerda / Direita | Vira enquanto segura |
 | Segurar Pular e soltar | Carrega e salta |
+| Setas (na prancha) | Movem a câmera |
 | E de novo (sem olhar para a retranca) | Descer (a prancha para) |
 
 ## Requisitos

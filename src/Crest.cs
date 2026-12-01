@@ -5,10 +5,11 @@ namespace Wavekeeper
     // The yellow wave bands (local rider only): every few seconds a flat yellow band appears straight ahead of the board,
     // lying on the water, with ">>>" arrows that run the way you were sailing. From then on it is on its own: it rolls
     // toward where you were at a steady speed, in a fixed direction, whatever you do with the board.
-    // Jumping while the board is over the band doubles the jump's height (Surf). In a storm the bands come twice as often.
+    // Jumping while the board is over the band doubles the jump's height (Surf). They come at random times within a range (not every N s, so you can't count them); in a storm about twice as often.
     internal static class Crest
     {
-        private const float Every = 6f, StormEvery = 3f, Retry = 1f;     // seconds between bands
+        private const float MinEvery = 4f, MaxEvery = 7f;               // seconds between bands, picked at random each time
+        private const float StormMin = 2f, StormMax = 5f, Retry = 1f;   // ... in a storm
         private const float Ahead = 24f, Speed = 5f;                    // where it appears (m ahead), how fast it rolls (m/s)
         private const float HalfWidth = 6f, HalfDepth = 1.6f;           // the band: 12 m across, 3.2 m along the way
         private const float MinSpeed = 3f, MaxAge = 12f;
@@ -38,7 +39,7 @@ namespace Wavekeeper
             }
             if (!_on && sailing && now >= _next)
             {
-                if (Spawn(ship)) { _born = now; _next = now + (Surf.Stormy() ? StormEvery : Every); }
+                if (Spawn(ship)) { _born = now; _next = now + (Surf.Stormy() ? Random.Range(StormMin, StormMax) : Random.Range(MinEvery, MaxEvery)); }
                 else _next = now + Retry;
             }
             Draw(now);

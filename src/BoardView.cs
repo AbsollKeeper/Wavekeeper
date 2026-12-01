@@ -66,12 +66,22 @@ namespace Wavekeeper
             if (_rig != null) { _gripL = _rig.Find("wk_gripL"); _gripR = _rig.Find("wk_gripR"); _sail = _rig.Find("wk_sail"); }
             _attach = _ship != null && _ship.m_shipControlls != null ? _ship.m_shipControlls.m_attachPoint : null;
             if (_sail != null) PrepBelly();
+            BoardWind.On(transform);   // wind streaks by speed
+            BoardWake.On(transform);   // the wake on the water, and the slipstream for other boards
             // the weight sits low under the middle of the board, so it floats upright and rights itself
             if (_body != null) _body.centerOfMass = new Vector3(Board.HullCentre.x, Board.WeightY, Board.HullCentre.z);
         }
 
+        private readonly List<Player> _onMe = new List<Player>();
+
         private void Update()
         {
+            if (_attach != null)
+            {
+                _onMe.Clear();
+                foreach (Player p in Player.GetAllPlayers()) if (p != null && p.IsAttached() && p.GetAttachPoint() == _attach) _onMe.Add(p);
+                RiderRoot.Follow(_onMe, _attach);
+            }
             Player me = Player.m_localPlayer;
             if (_ship != null && me != null && me.GetControlledShip() == _ship)
             {
@@ -86,6 +96,8 @@ namespace Wavekeeper
                 }
             }
         }
+
+        private static bool _loggedBody;
 
         private void LateUpdate()
         {
@@ -107,6 +119,7 @@ namespace Wavekeeper
             Belly(Time.time, _wind);
 
             if (_attach == null) return;
+            if (!_loggedBody && _body != null) { _loggedBody = true; Plugin.Debug("[ride] board body interpolation " + _body.interpolation); }
             float speed = _body != null ? _body.linearVelocity.magnitude : 0f;
             Near.Clear();
             foreach (Player p in Player.GetAllPlayers()) if (p != null && p.IsAttached() && p.GetAttachPoint() == _attach) Near.Add(p);
@@ -149,7 +162,10 @@ namespace Wavekeeper
         {
             RiderBones rb = BonesOf(p);
             if (rb.Hips == null) return;
-            Transform root = p.transform, hips = rb.Hips;
+            // the pose is built on the board's attach point, not on the player: the game moves an attached player to the
+            // attach point only in FixedUpdate, while the board itself is drawn every frame, so the body built on the player
+            // shook against the feet and hands on the board (the user, 2026-11-29: the rider trembled on the water)
+            Transform root = _attach != null ? _attach : p.transform, hips = rb.Hips;
             // riding, blending into "strong wind" as the board speeds up
             PoseKey a = Key("ride"), b = Key("hang");
             float w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f, 9f, speed));

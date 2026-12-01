@@ -3,11 +3,12 @@ using UnityEngine;
 namespace Wavekeeper
 {
     // Jumping on the board (for the local rider): hold Jump to crouch and load the jump, let go to leap.
-    // Landing a jump at least MinHeight high gives a speed bonus ("wave rush") for a while; it grows with
-    //   the jump's height, any enemy near you during the jump (one or many, same bonus),
-    //   and a chain of jumps (landing again while the bonus still runs = combo); each jump ADDS to the running bonus (max 200%).
+    // Landing a jump at least MinHeight high gives a speed bonus ("wave rush") for a while. Each jump adds a fixed share:
+    //   a high one (BigJump or more, or off a yellow band) +25%, a lower one +15%; landing again while the bonus still
+    //   runs adds to it (combo), up to 200 points (8X) = +70% speed (Board.RushToSpeed). The icon shows only "X" = points / 25.
+    //   (the user, 2026-11-29). Height and an enemy near you also make it last longer.
     // Jumping while over a yellow wave band (Crest) doubles the height; storms make bands come more often.
-    // Everything adds up into one bonus, shown as one icon with the combo and the total.
+    // One icon shows the combo and the bonus.
     internal static class Surf
     {
         // --- the numbers (code constants, agreed in chat; not cfg)
@@ -18,13 +19,12 @@ namespace Wavekeeper
         private const float HoldFull = 2f;                    // a full jump can be held this long, then it is called off
         private const float MinHeight = 1.2f;                 // lower hops give no bonus and don't count for the combo (no spamming)
         private const float AfloatHeight = 0.5f;              // the board's origin this close to the water = on the water
-        private const float BasePct = 10f;                    // every real jump gives at least this
-        private const float PctPerMeter = 8f, MaxMeters = 4f; // height bonus
-        private const float EnemyPct = 15f, EnemyRange = 40f;
-        private const float ComboStep = 0.25f;                // each chained jump: x1.25, x1.5, ...
+        private const float MaxMeters = 4f;                   // height counted for the bonus time
+        private const float EnemyRange = 40f;
         private const int MaxCombo = 8;
-        private const float MaxPct = 200f;                    // the bonus adds up jump after jump, up to this
-        private const float BaseSeconds = 4f, SecondsPerMeter = 1f, EnemySeconds = 2f, ComboSeconds = 0.5f, MaxSeconds = 15f;
+        private const float MaxPct = 200f;                    // the top bonus (8X)
+        private const float HighPct = 25f, LowPct = 15f;      // what one jump adds: high (BigJump+ or a band) / lower
+        private const float BaseSeconds = 4f, SecondsPerMeter = 1f, EnemySeconds = 2f, ComboSeconds = 2f, MaxSeconds = 25f;   // the user, 2026-11-29: a big combo lasts longer (was 0.5 s per step, max 15)
         private const float LandKick = 4f;                    // m/s forward at most, right when you land with the bonus
 
         private static Ship _ship;
@@ -115,7 +115,8 @@ namespace Wavekeeper
             }
         }
 
-        // The jump bar: like the stamina bar turned upright, right of the screen centre, only while you load a jump. It fills
+        // The jump bar: like the stamina bar turned upright, just right of the board's speed indicator (BoardCamera.HudPos),
+        // only while you load a jump. It fills
         // as you hold Jump (MaxCharge seconds to the top) and blinks blue when nearly full: you are about to jump high.
         // Held full for HoldFull seconds, the jump is called off and the bar empties.
         internal static void DrawBar()
@@ -124,7 +125,8 @@ namespace Wavekeeper
             if (_px == null) { _px = new Texture2D(1, 1); _px.SetPixel(0, 0, Color.white); _px.Apply(); Object.DontDestroyOnLoad(_px); }
             float s = Screen.height / 1080f;
             float w = 7f * s, h = 85f * s;
-            Rect r = new Rect(Screen.width * 0.5f + 110f * s, Screen.height * 0.5f - h * 0.5f, w, h);
+            Vector2 hud = BoardCamera.HudPos();   // screen pixels, y up
+            Rect r = new Rect(hud.x + 80f * s, Screen.height - hud.y - h * 0.5f, w, h);
             float k = Charge01;
             Color old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.7f);
@@ -189,11 +191,9 @@ namespace Wavekeeper
             }
             float meters = Mathf.Clamp(_maxHeight, 0f, MaxMeters);
             bool chained = now <= Until;
-            float before = chained ? Pct : 0f;
             Combo = chained ? Mathf.Min(MaxCombo, Combo + 1) : 1;
-            float pct = BasePct + PctPerMeter * meters + (_enemy ? EnemyPct : 0f);
-            pct *= 1f + ComboStep * (Combo - 1);
-            Pct = Mathf.Min(MaxPct, before + pct);   // added to what is still running (a chain keeps growing)
+            float pct = _maxHeight >= BigJump || _crest ? HighPct : LowPct;
+            Pct = Mathf.Min(MaxPct, (chained ? Pct : 0f) + pct);
             float secs = BaseSeconds + SecondsPerMeter * meters + (_enemy ? EnemySeconds : 0f) + ComboSeconds * (Combo - 1);
             secs = Mathf.Min(MaxSeconds, secs);
             Until = now + secs;
@@ -219,15 +219,19 @@ namespace Wavekeeper
             if (ship.m_waterImpactEffect != null) ship.m_waterImpactEffect.Create(at, rot);
             Player p = Player.m_localPlayer;
             Vector3 me = p != null ? p.transform.position + Vector3.up * 1.2f : at;
-            Spawn("fx_crit", me);
-            Spawn("sfx_dverger_heal_finish", me);
+            Spawn("fx_crit", me, CritVolume);
+            Spawn("sfx_dverger_heal_finish", me, 1f);
         }
 
-        private static void Spawn(string prefab, Vector3 at)
+        private const float CritVolume = 0.45f;   // the user, 2026-11-29: the crit sound was too loud
+
+        private static void Spawn(string prefab, Vector3 at, float volume)
         {
             GameObject fx = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(prefab) : null;
-            if (fx != null) Object.Instantiate(fx, at, Quaternion.identity);
-            else Plugin.Debug("[jump] effect not found: " + prefab);
+            if (fx == null) { Plugin.Debug("[jump] effect not found: " + prefab); return; }
+            GameObject go = Object.Instantiate(fx, at, Quaternion.identity);
+            if (volume < 1f)
+                foreach (ZSFX z in go.GetComponentsInChildren<ZSFX>(true)) z.SetVolumeModifier(volume);
         }
 
         internal static bool Stormy()
@@ -262,8 +266,8 @@ namespace Wavekeeper
 
         public override string GetIconText()
         {
-            // the speed bonus under the icon; the combo is the big tilted "3X" on the icon (RushHud)
-            return "+" + Surf.Pct.ToString("0") + "%";
+            // only the time left under the icon; the combo is the big tilted "3X" on the icon (RushHud), no % (the user, 2026-11-29)
+            return base.GetIconText();
         }
 
         internal static void Show(float seconds)
@@ -305,12 +309,12 @@ namespace Wavekeeper
                 RectTransform slot = ___m_statusEffects[i];
                 if (slot == null) continue;
                 Transform old = slot.Find(Name);
-                bool ours = statusEffects[i] is Rush && Surf.Combo > 1;
+                bool ours = statusEffects[i] is Rush && Surf.Pct > 0f;
                 if (!ours) { if (old != null) old.gameObject.SetActive(false); continue; }
                 TMPro.TMP_Text tx = old != null ? old.GetComponent<TMPro.TMP_Text>() : Make(slot);
                 if (tx == null) continue;
                 tx.gameObject.SetActive(true);
-                tx.text = Surf.Combo + "X";
+                tx.text = (Surf.Pct / 25f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "X";
             }
         }
 

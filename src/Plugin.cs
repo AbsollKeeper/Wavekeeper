@@ -12,7 +12,7 @@ namespace Wavekeeper
     {
         public const string GUID = "felih.Wavekeeper";
         public const string NAME = "Wavekeeper";
-        public const string VERSION = "0.1.0";
+        public const string VERSION = "0.2.0";
 
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> DetailedLog;
@@ -32,11 +32,13 @@ namespace Wavekeeper
         private void Update()
         {
             Exporter.Update();
+            BoardCamera.Tune();
         }
 
         private void OnGUI()
         {
             Surf.DrawBar();
+            BoardCamera.DrawTune();
         }
 
         internal static void Debug(string s) { if (DetailedLog.Value) Log.LogInfo(s); }
