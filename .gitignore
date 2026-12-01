@@ -7,3 +7,4 @@ PLANO.md
 editor/*.html
 !editor/*.template.html
 editor/board/data/
+icon-antigo/

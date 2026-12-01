@@ -1,7 +1,7 @@
 {
   "name": "Wavekeeper",
-  "version_number": "0.2.0",
-  "website_url": "https://github.com/Felihens/Wavekeeper",
+  "version_number": "0.2.1",
+  "website_url": "https://github.com/AbsollKeeper/Wavekeeper",
   "description": "A windsurf board for one: ride it from the water, steer at once, jump off the waves, chain jumps for a speed rush and leap twice as high over the yellow wave bands. Built with the hammer. Every player needs it.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2351"

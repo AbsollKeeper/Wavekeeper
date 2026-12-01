@@ -7,9 +7,9 @@ Mod para Valheim (BepInEx): uma prancha de windsurf. Construa com o martelo, seg
 For players, see [package/README.md](package/README.md). That file is also the Thunderstore page.
 Para jogadores, veja [package/README.md](package/README.md).
 
-Download: [Thunderstore](https://thunderstore.io/c/valheim/p/DJAventuras/Wavekeeper/) · [Nexus Mods](https://www.nexusmods.com/valheim/mods/5082) · [GitHub Releases](https://github.com/Felihens/Wavekeeper/releases)
+Download: [Thunderstore](https://thunderstore.io/c/valheim/p/DJAventuras/Wavekeeper/) · [Nexus Mods](https://www.nexusmods.com/valheim/mods/5082) · [GitHub Releases](https://github.com/AbsollKeeper/Wavekeeper/releases)
 
-Sister mods / mods irmãos: [Sea Legs](https://github.com/Felihens/SeaLegs), [Skysail](https://github.com/Felihens/Skysail), [Tidekeeper](https://github.com/Felihens/Tidekeeper), [Beastkeeper](https://github.com/Felihens/Beastkeeper), [Forgekeeper](https://github.com/Felihens/Forgekeeper).
+Sister mods / mods irmãos: [Sea Legs](https://github.com/AbsollKeeper/SeaLegs), [Skysail](https://github.com/AbsollKeeper/Skysail), [Tidekeeper](https://github.com/AbsollKeeper/Tidekeeper), [Beastkeeper](https://github.com/AbsollKeeper/Beastkeeper), [Forgekeeper](https://github.com/AbsollKeeper/Forgekeeper).
 
 ## Building
 

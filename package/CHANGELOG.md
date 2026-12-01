@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- New icon. / Ícone novo.
+- Author is now Absoll, and the GitHub links moved to github.com/AbsollKeeper (the old ones still redirect). / O autor agora é Absoll, e os links do GitHub foram para github.com/AbsollKeeper (os antigos ainda redirecionam).
+- No changes in the game. / Nada muda no jogo.
+
 ## 0.2.0
 - Wind angle: a side wind is the fastest (gold speed trails), a tailwind about 80%, head-on about 55% of the base speed; the wave rush comes on top in full; Moder's power counts as the ideal wind. / Ângulo do vento: vento de lado é o mais rápido (rastros dourados), por trás uns 80%, de frente uns 55% da velocidade base; o wave rush soma inteiro por cima; o poder do Moder conta como vento ideal.
 - Speeds 5, 7 and 9 m/s; the wave rush is now set by the combo: each jump adds (more for a high one or off a band), up to 8X = +70% speed (about 15 m/s), and a long combo lasts longer (up to 25 s). / Velocidades 5, 7 e 9 m/s; o wave rush agora vem do combo: cada pulo soma (mais se for alto ou de uma faixa), até 8X = +70% de velocidade (uns 15 m/s), e um combo longo dura mais (até 25 s).
