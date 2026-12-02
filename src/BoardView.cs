@@ -16,6 +16,8 @@ namespace Wavekeeper
         private Rigidbody _body;
         private Transform _rig, _attach, _gripL, _gripR, _footL, _footR, _sail;
         private float _tilt, _wind;
+        private BoardMoves _moves;   // drift lean, tricks and sparks
+        private ZNetView _nv;
 
         // sail belly, worked out once from the sail's outline
         private Mesh _sailMesh;
@@ -62,6 +64,8 @@ namespace Wavekeeper
             Transform model = transform.Find("wk_model");
             if (model == null) { enabled = false; return; }
             _rig = model.Find("wk_rig");
+            _nv = GetComponent<ZNetView>();
+            _moves = new BoardMoves(transform, model);
             _footL = model.Find("wk_footL"); _footR = model.Find("wk_footR");
             if (_rig != null) { _gripL = _rig.Find("wk_gripL"); _gripR = _rig.Find("wk_gripR"); _sail = _rig.Find("wk_sail"); }
             _attach = _ship != null && _ship.m_shipControlls != null ? _ship.m_shipControlls.m_attachPoint : null;
@@ -76,11 +80,14 @@ namespace Wavekeeper
 
         private void Update()
         {
+            if (_moves != null) _moves.Apply(_nv, Time.deltaTime);   // before the rider is put on his spot
             if (_attach != null)
             {
                 _onMe.Clear();
                 foreach (Player p in Player.GetAllPlayers()) if (p != null && p.IsAttached() && p.GetAttachPoint() == _attach) _onMe.Add(p);
-                RiderRoot.Follow(_onMe, _attach);
+                Vector3 pivot = transform.position;
+                Quaternion turn = _moves != null ? _moves.TrickWorld(out pivot) : Quaternion.identity;
+                RiderRoot.Follow(_onMe, _attach, turn, pivot);
             }
             Player me = Player.m_localPlayer;
             if (_ship != null && me != null && me.GetControlledShip() == _ship)

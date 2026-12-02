@@ -25,7 +25,7 @@ namespace Wavekeeper
         private static string FilePath { get { return System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "Wavekeeper_camera.txt"); } }
         private const float HudHeight = 0.24f;                              // the indicator's height, share of the screen from the bottom
 
-        private static bool Riding()
+        internal static bool Riding()
         {
             Player p = Player.m_localPlayer;
             return p != null && p.IsAttached() && Board.IsBoard(p.GetControlledShip());
@@ -106,15 +106,18 @@ namespace Wavekeeper
             if (_blend <= 0f || p == null || !p.IsAttached()) return;
             Transform at = p.GetAttachPoint();
             if (at == null || !Board.IsBoard(at.GetComponentInParent<Ship>())) return;
-            __result += (at.position - p.transform.position) * Mathf.SmoothStep(0f, 1f, _blend);
+            Vector3 spot = RiderRoot.LocalSpot(at);   // the spot without a trick's turn: a flip doesn't swing the camera
+            __result += (spot - p.transform.position) * Mathf.SmoothStep(0f, 1f, _blend);
         }
 
+        private const float DriftShake = 0.1f;
         private const float ShakeOnBoard = 0.3f;   // the landing splash shook the camera too hard (the user, 2026-11-29)
 
         [HarmonyPatch(typeof(GameCamera), "AddShake"), HarmonyPrefix]
         private static void SoftShake(ref float strength)
         {
             if (Riding() && (Surf.InAir || Time.time - Surf.LandAt < 1f)) strength *= ShakeOnBoard;
+            if (Riding() && Drift.Quiet) strength *= DriftShake;   // drifting and its burst: almost no shake (the user, 2026-12-01)
         }
 
         // The game tilts the camera with the ship's rocking, and the closer the camera the less it smooths that: right over the

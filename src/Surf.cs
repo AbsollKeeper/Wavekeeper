@@ -19,9 +19,14 @@ namespace Wavekeeper
         private const float HoldFull = 2f;                    // a full jump can be held this long, then it is called off
         private const float MinHeight = 1.2f;                 // lower hops give no bonus and don't count for the combo (no spamming)
         private const float AfloatHeight = 0.5f;              // the board's origin this close to the water = on the water
+        private const float LeapHeight = 1f;                  // a jump can start this high (the board bobbing up on a wave; the user, 2026-12-01: letting go did nothing while it floated high)
         private const float MaxMeters = 4f;                   // height counted for the bonus time
         private const float EnemyRange = 40f;
         private const int MaxCombo = 8;
+        // Tricks can push the rush past 8X, up to 12X (the user, 2026-12-01: "an extra special"); plain jumps stop at 8X
+        // but don't take away what tricks built.
+        private const int MaxTrickCombo = 12;
+        internal const float MaxTrickPct = 300f;
         private const float MaxPct = 200f;                    // the top bonus (8X)
         private const float HighPct = 25f, LowPct = 15f;      // what one jump adds: high (BigJump+ or a band) / lower
         private const float BaseSeconds = 4f, SecondsPerMeter = 1f, EnemySeconds = 2f, ComboSeconds = 2f, MaxSeconds = 25f;   // the user, 2026-11-29: a big combo lasts longer (was 0.5 s per step, max 15)
@@ -86,6 +91,8 @@ namespace Wavekeeper
                 if (!_enemy && now >= _nextEnemyCheck) { _nextEnemyCheck = now + 0.25f; _enemy = EnemyNear(ship.transform.position); }
                 if (now - _jumpAt > 0.3f && afloat) Land(ship, body, nview);
             }
+            Tricks.Tick(ship, nview);
+            Drift.Tick(ship, body, nview, afloat);
 
             if (_waitRelease) { if (!held) _waitRelease = false; _charging = false; _charge = 0f; return; }
             // loading works any time (even in the air or bouncing on a wave), so a jump is never lost
@@ -110,7 +117,7 @@ namespace Wavekeeper
             }
             if (_pendingUntil > 0f)
             {
-                if (!_jumping && afloat) { _pendingUntil = 0f; Leap(ship, body, nview, _pendingLoad); }
+                if (!_jumping && height < LeapHeight) { _pendingUntil = 0f; Leap(ship, body, nview, _pendingLoad); }
                 else if (now > _pendingUntil) { _pendingUntil = 0f; Plugin.Debug("[jump] let go off the water (" + height.ToString("0.0") + " m up): no jump"); }
             }
         }
@@ -162,6 +169,7 @@ namespace Wavekeeper
             if (v.y < 0f) v.y = 0f;
             v.y += up;
             body.linearVelocity = v;
+            Drift.Cancel(nview);
             _vy = up; _flying = true; LeapAt = Time.time;
             _jumping = true; _jumpAt = Time.time; _maxHeight = 0f; _nextEnemyCheck = 0f;
             _enemy = EnemyNear(ship.transform.position);
@@ -172,7 +180,7 @@ namespace Wavekeeper
         internal static void Fly(Ship ship, Rigidbody body, float dt)
         {
             if (!_flying || ship != _ship || body == null) return;
-            _vy -= Gravity * dt;
+            _vy -= Gravity * Tricks.Gravity * dt;   // a trick hangs in the air a little longer
             float water = Floating.GetLiquidLevel(ship.transform.position, 1f, LiquidType.Water);
             if (_vy < 0f && ship.transform.position.y - water < AfloatHeight) { _flying = false; return; }
             Vector3 v = body.linearVelocity;
@@ -184,16 +192,25 @@ namespace Wavekeeper
         {
             _jumping = false; _flying = false; LandAt = Time.time;
             float now = Time.time;
-            if (_maxHeight < MinHeight)
+            int tricks; float trickPct; bool crashed;
+            Tricks.Land(ship, body, nview, out tricks, out trickPct, out crashed);
+            if (crashed) return;   // landed crooked: no bonus from this jump
+            bool counts = _maxHeight >= MinHeight;
+            if (!counts && tricks == 0)
             {
                 Plugin.Debug("[jump] landed: only " + _maxHeight.ToString("0.0") + " m high, no bonus");
                 return;
             }
             float meters = Mathf.Clamp(_maxHeight, 0f, MaxMeters);
             bool chained = now <= Until;
-            Combo = chained ? Mathf.Min(MaxCombo, Combo + 1) : 1;
-            float pct = _maxHeight >= BigJump || _crest ? HighPct : LowPct;
-            Pct = Mathf.Min(MaxPct, (chained ? Pct : 0f) + pct);
+            // each landed trick is one more step of the combo, like a jump (Tricks)
+            int steps = (counts ? 1 : 0) + tricks;
+            int comboCap = tricks > 0 ? MaxTrickCombo : Mathf.Max(MaxCombo, chained ? Combo : 0);
+            Combo = chained ? Mathf.Min(comboCap, Combo + steps) : Mathf.Min(comboCap, steps);
+            float pct = (counts ? (_maxHeight >= BigJump || _crest ? HighPct : LowPct) : 0f) + trickPct;
+            float cap = tricks > 0 ? MaxTrickPct : Mathf.Max(MaxPct, chained ? Pct : 0f);
+            Pct = Mathf.Min(cap, (chained ? Pct : 0f) + pct);
+            TrickShow.Landed(Pct / 25f);
             float secs = BaseSeconds + SecondsPerMeter * meters + (_enemy ? EnemySeconds : 0f) + ComboSeconds * (Combo - 1);
             secs = Mathf.Min(MaxSeconds, secs);
             Until = now + secs;
@@ -201,11 +218,11 @@ namespace Wavekeeper
             if (body != null && nview != null && nview.IsValid() && nview.IsOwner())
             {
                 Vector3 fwd = ship.transform.forward; fwd.y = 0f; fwd.Normalize();
-                body.AddForce(fwd * (LandKick * Pct / MaxPct + 1f), ForceMode.VelocityChange);
+                body.AddForce(fwd * (LandKick * Mathf.Min(1f, Pct / MaxPct) + 1f), ForceMode.VelocityChange);
             }
             Rush.Show(secs);
-            if (_maxHeight >= BigJump || _crest) Cheer(ship);
-            Plugin.Debug("[jump] landed: height " + _maxHeight.ToString("0.0") + " m, crest " + _crest + ", enemy " + _enemy + ", combo " + Combo
+            if (_maxHeight >= BigJump || _crest || tricks > 0) Cheer(ship);
+            Plugin.Debug("[jump] landed: height " + _maxHeight.ToString("0.0") + " m, crest " + _crest + ", enemy " + _enemy + ", tricks " + tricks + ", combo " + Combo
                 + " -> +" + pct.ToString("0") + "% = +" + Pct.ToString("0") + "% for " + secs.ToString("0.0") + " s");
         }
 
@@ -225,7 +242,7 @@ namespace Wavekeeper
 
         private const float CritVolume = 0.45f;   // the user, 2026-11-29: the crit sound was too loud
 
-        private static void Spawn(string prefab, Vector3 at, float volume)
+        internal static void Spawn(string prefab, Vector3 at, float volume)
         {
             GameObject fx = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(prefab) : null;
             if (fx == null) { Plugin.Debug("[jump] effect not found: " + prefab); return; }
@@ -315,6 +332,9 @@ namespace Wavekeeper
                 if (tx == null) continue;
                 tx.gameObject.SetActive(true);
                 tx.text = (Surf.Pct / 25f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "X";
+                // past 8X (only tricks get there): the special colour, pulsing pink to violet
+                if (Surf.Pct > 200f) tx.color = Color.Lerp(new Color(1f, 0.4f, 0.95f), new Color(0.6f, 0.35f, 1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 6f));
+                else tx.color = new Color(1f, 0.86f, 0.15f);
             }
         }
 

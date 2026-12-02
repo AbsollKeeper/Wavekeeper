@@ -19,7 +19,7 @@ namespace Wavekeeper
         // sailing, compared with the raft (agreed: faster than the raft, one person, no cargo)
         // floating box width and the weight's height (low = it rights itself)
         internal const float FloatWidth = 2.2f, WeightY = -0.5f;
-        internal static Vector3 HullCentre;
+        internal static Vector3 HullCentre, HullSize;
         private const float SailForce = 2.2f, Steer = 1.0f, RudderSpeed = 1.6f, ForwardDamping = 0.6f;
 
         [HarmonyPatch(typeof(ZNetScene), "Awake"), HarmonyPostfix]
@@ -120,6 +120,7 @@ namespace Wavekeeper
             hc.center = hull.center + new Vector3(0f, ModelY, 0f);
             hc.size = hull.size;
             HullCentre = hc.center;
+            HullSize = hc.size;
             if (ship.m_floatCollider != null)
             {
                 BoxCollider fc = ship.m_floatCollider;
@@ -195,6 +196,7 @@ namespace Wavekeeper
             ship.m_rudderSpeed *= RudderSpeed;
             ship.m_dampingForward *= ForwardDamping;
             BaseDampForward = ship.m_dampingForward;
+            BaseDampSide = ship.m_dampingSideway;
             Plugin.Debug("[board] sail force " + ship.m_sailForceFactor + ", steer " + ship.m_stearForce + ", rudder speed " + ship.m_rudderSpeed
                 + ", damping fwd " + ship.m_dampingForward + " side " + ship.m_dampingSideway + ", hull " + hull.size.ToString("0.00"));
 
@@ -262,6 +264,9 @@ namespace Wavekeeper
             ZNetView nv = board.GetComponent<ZNetView>();
             if (nv != null && nv.IsValid()) { nv.InvokeRPC("Stop"); nv.InvokeRPC("Rudder", 0f); }
             Crest.Clear();
+            Tricks.Reset(nv);
+            TrickShow.Clear();
+            Drift.Cancel(nv);
             Plugin.Debug("[ride] let go of the board");
         }
 
@@ -298,7 +303,7 @@ namespace Wavekeeper
         // The ship's water drag takes up to 1 m/s off each physics step and grows with speed squared: it held the board
         // near 7 m/s whatever we pushed. Below its wave speed the board has no forward drag (so it really gets there);
         // at or above it the normal drag is back (the wind alone can't run away with it).
-        internal static float BaseDampForward = 0.003f;
+        internal static float BaseDampForward = 0.003f, BaseDampSide = 0.01f;
         // how the rush points turn into speed: the full 200 points (8X) = +70% speed, Full 9 -> 15.3 m/s (the user, 2026-11-29)
         private const float RushToSpeed = 0.7f / 2f;
         private const float OverBrake = 4f;   // above the top speed (good wind, a landing kick) m/s taken off each second
@@ -310,7 +315,8 @@ namespace Wavekeeper
             float target = WaveTarget(__instance);
             Vector3 fwd = __instance.transform.forward; fwd.y = 0f; fwd.Normalize();
             float v = Vector3.Dot(___m_body.linearVelocity, fwd);
-            __instance.m_dampingForward = target > 0f && v < target ? 0f : BaseDampForward;
+            __instance.m_dampingForward = (target > 0f && v < target) || Drift.Bursting(__instance) ? 0f : BaseDampForward;   // a drift burst isn't eaten by the drag
+            __instance.m_dampingSideway = BaseDampSide * Drift.SideGripFor(__instance);   // a drift slides sideways
         }
 
         // riding in another board's wake: +25% (BoardWake), checked a few times a second
@@ -335,7 +341,7 @@ namespace Wavekeeper
             if (stage < 2 || stage >= WaveSpeed.Length) return 0f;
             // the wind's angle cuts only the base speed; the wave rush comes on top whole (the user, 2026-11-30: upwind
             // the 8X rush seemed lost)
-            return WaveSpeed[stage] * (Wind(ship) + Surf.BonusFor(ship) * RushToSpeed) * Slip(ship);
+            return WaveSpeed[stage] * (Wind(ship) + Surf.BonusFor(ship) * RushToSpeed) * Slip(ship) * (1f + Drift.BoostFor(ship));
         }
 
         // The wind's angle (the user, 2026-11-30): a side wind is the fastest, a tailwind a bit slower, upwind slow.
@@ -382,8 +388,16 @@ namespace Wavekeeper
         {
             if (___m_body == null || ___m_nview == null || !___m_nview.IsValid() || !___m_nview.IsOwner() || !IsBoard(__instance)) return;
             Steady(__instance, ___m_body);
-            CapYaw(___m_body);
+            CapYaw(__instance, ___m_body);
+            if (Drift.Active(__instance) && !Drift.Steering(__instance))
+            {
+                // drifting without A/D: the board stops turning (it slid on in circles before)
+                Vector3 av = ___m_body.angularVelocity;
+                av.y = Mathf.MoveTowards(av.y, 0f, Drift.StopYaw * Mathf.Deg2Rad * fixedDeltaTime);
+                ___m_body.angularVelocity = av;
+            }
             Surf.Fly(__instance, ___m_body, fixedDeltaTime);
+            Hold(__instance, ___m_body, fixedDeltaTime);
             int stage = (int)__instance.GetSpeedSetting();
             float water = Floating.GetLiquidLevel(__instance.transform.position, 1f, LiquidType.Water);
             Vector3 fwd = __instance.transform.forward; fwd.y = 0f; fwd.Normalize();
@@ -419,19 +433,50 @@ namespace Wavekeeper
                     + "), wave target " + target.ToString("0.0") + ", stage " + stage + ", bonus +" + (Surf.BonusFor(__instance) * 100f).ToString("0") + "%, wind " + (EnvMan.instance != null ? EnvMan.instance.GetWindIntensity().ToString("0.00") : "?"));
             }
             // the top speed: Full's wave speed with the rush, whatever the wind
-            float top = WaveSpeed[WaveSpeed.Length - 1] * (Wind(__instance) + Surf.BonusFor(__instance) * RushToSpeed) * Slip(__instance);
+            float top = WaveSpeed[WaveSpeed.Length - 1] * (Wind(__instance) + Surf.BonusFor(__instance) * RushToSpeed) * Slip(__instance) * (1f + Drift.BoostFor(__instance));
             Vector3 flat = ___m_body.linearVelocity; flat.y = 0f;
             float fs = flat.magnitude;
-            if (fs > top && !Surf.InAir)
+            if (fs > top && !Surf.InAir && !Drift.Bursting(__instance))
             {
                 ___m_body.AddForce(-flat / fs * Mathf.Min(fs - top, OverBrake * fixedDeltaTime), ForceMode.VelocityChange);
                 return;
             }
             if (v >= target) return;
             // the bigger the rush, the harder it pulls (3 m/s each second, up to 9 at +200%)
-            float accel = WaveAccel * (1f + Surf.BonusFor(__instance));
+            float accel = WaveAccel * (1f + Surf.BonusFor(__instance) + 3f * Drift.BoostFor(__instance));   // a drift burst pulls hard
             float dv = Mathf.Min(target - v, accel * fixedDeltaTime);
             ___m_body.AddForce(fwd * dv, ForceMode.VelocityChange);
+        }
+
+        // Riding height (the user, 2026-12-01: sometimes it floated high, sometimes it sank). Out of a jump, a spring keeps
+        // the board's origin at its usual height over the water under it (waves included), and calms its bobbing up and
+        // down against the water. The usual height is learned slowly from the board itself, kept within HoldMin..HoldMax.
+        private const float HoldSpring = 25f, HoldCalm = 7f, HoldMaxAcc = 30f, HoldMin = -0.25f, HoldMax = 0.35f, HoldLearn = 0.2f;
+        private static readonly Dictionary<Ship, float> _usual = new Dictionary<Ship, float>();
+        private static float _nextHoldLog;
+
+        private static void Hold(Ship ship, Rigidbody body, float dt)
+        {
+            if (Surf.InAir) return;
+            Vector3 at = ship.transform.position;
+            float water = Floating.GetLiquidLevel(at, 1f, LiquidType.Water);
+            float height = at.y - water;
+            if (height > 1.5f || height < -1.5f) return;   // off a wave's top, or beached
+            float usual;
+            if (!_usual.TryGetValue(ship, out usual)) usual = Mathf.Clamp(height, HoldMin, HoldMax);
+            usual = Mathf.Clamp(Mathf.MoveTowards(usual, height, HoldLearn * dt), HoldMin, HoldMax);
+            _usual[ship] = usual;
+            // how fast the water under the board rises or falls (a wave going by)
+            float waterAhead = Floating.GetLiquidLevel(at + body.linearVelocity * 0.1f, 1f, LiquidType.Water);
+            float waterVy = (waterAhead - water) / 0.1f;
+            float acc = (usual - height) * HoldSpring - (body.linearVelocity.y - waterVy) * HoldCalm;
+            acc = Mathf.Clamp(acc, -HoldMaxAcc, HoldMaxAcc);
+            body.AddForce(Vector3.up * acc, ForceMode.Acceleration);
+            if (Plugin.DetailedLog.Value && Time.time >= _nextHoldLog && Player.m_localPlayer != null && Player.m_localPlayer.GetControlledShip() == ship)
+            {
+                _nextHoldLog = Time.time + 2f;
+                Plugin.Debug("[float] height " + height.ToString("0.00") + " m over the water, usual " + usual.ToString("0.00") + ", push " + acc.ToString("0.0"));
+            }
         }
 
         // A narrow board rolls a lot on the waves: a hand that keeps it from tipping over sideways (pitch stays free on
@@ -456,15 +501,33 @@ namespace Wavekeeper
         // of at once (and back to straight as fast), the steer force is the raft's own, and the turn rate is capped.
         private const float RudderEase = 0.45f;   // seconds from straight to full lock
         private const float SendEvery = 0.1f;     // how often a leaning rudder is sent to the board's owner
-        private const float MaxYaw = 70f;          // degrees per second at most, however fast the board goes
+        private const float MaxYaw = 45f;          // degrees per second at most, however fast the board goes (was 70: still too fast, the user, 2026-12-01)
+
+        // In the air W/S/A/D are the tricks (Tricks): they don't change the sail or steer then.
+        [HarmonyPatch(typeof(Ship), "ApplyControlls"), HarmonyPrefix]
+        private static void AirKeys(Ship __instance, ref Vector3 dir)
+        {
+            if (!IsBoard(__instance) || Player.m_localPlayer == null || Player.m_localPlayer.GetControlledShip() != __instance) return;
+            if (Surf.InAir) { dir = Vector3.zero; _gearLock = true; return; }
+            // The user, 2026-12-01: W/S held from a flip changed the sail stage on landing (3 down to 1 or 2). The stage
+            // can't change for GearCalm seconds after landing nor while charging a jump, and a W/S still held from then
+            // must be let go before it counts again.
+            bool calm = Time.time - Surf.LandAt < GearCalm || Surf.Charging;
+            if (calm) _gearLock = true;
+            else if (_gearLock && Mathf.Abs(dir.z) < 0.5f) _gearLock = false;
+            if (_gearLock) dir.z = 0f;
+        }
+        private const float GearCalm = 0.5f;
+        private static bool _gearLock;
 
         [HarmonyPatch(typeof(Ship), "ApplyControlls"), HarmonyPostfix]
         private static void DirectSteer(Ship __instance, Vector3 dir, ref float ___m_rudderValue, ref float ___m_sendRudderTime, ZNetView ___m_nview)
         {
             if (!IsBoard(__instance)) return;
-            float want = Mathf.Clamp(dir.x, -1f, 1f);
+            float want = Drift.Steer(__instance, Mathf.Clamp(dir.x, -1f, 1f));
             if (Mathf.Approximately(want, ___m_rudderValue)) return;
-            ___m_rudderValue = Mathf.MoveTowards(___m_rudderValue, want, Time.deltaTime / RudderEase);
+            // drifting, letting go of A/D straightens the rudder at once (the user, 2026-12-01)
+            ___m_rudderValue = Drift.Active(__instance) && want == 0f ? 0f : Mathf.MoveTowards(___m_rudderValue, want, Time.deltaTime / RudderEase);
             bool there = Mathf.Approximately(want, ___m_rudderValue);
             // tell the board's owner, a few times a second while the rudder leans, and at once when it gets there
             if (___m_nview != null && ___m_nview.IsValid() && (there || Time.time - ___m_sendRudderTime >= SendEvery))
@@ -474,10 +537,10 @@ namespace Wavekeeper
             }
         }
 
-        private static void CapYaw(Rigidbody body)
+        private static void CapYaw(Ship ship, Rigidbody body)
         {
             Vector3 av = body.angularVelocity;
-            float max = MaxYaw * Mathf.Deg2Rad;
+            float max = (Drift.Active(ship) ? Drift.MaxYaw : MaxYaw) * Mathf.Deg2Rad;
             if (Mathf.Abs(av.y) <= max) return;
             av.y = Mathf.Sign(av.y) * max;
             body.angularVelocity = av;

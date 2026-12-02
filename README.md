@@ -1,8 +1,8 @@
 # Wavekeeper
 
-A BepInEx mod for Valheim: a windsurf board. Build it with the hammer, grab the wishbone and ride the waves; jump off the swell, chain jumps for a speed rush and leap twice as high over the yellow wave bands.
+A BepInEx mod for Valheim: a windsurf board. Build it with the hammer, grab the wishbone and ride the waves; jump off the swell, chain jumps for a speed rush, leap twice as high over the yellow wave bands, spin tricks in the air, drift and climb the Wave Records.
 
-Mod para Valheim (BepInEx): uma prancha de windsurf. Construa com o martelo, segure a retranca e surfe; pule nas ondas, encadeie pulos para ganhar velocidade e salte duas vezes mais alto sobre as faixas amarelas.
+Mod para Valheim (BepInEx): uma prancha de windsurf. Construa com o martelo, segure a retranca e surfe; pule nas ondas, encadeie pulos para ganhar velocidade, salte duas vezes mais alto sobre as faixas amarelas, faça manobras no ar, drift e suba no Wave Records.
 
 For players, see [package/README.md](package/README.md). That file is also the Thunderstore page.
 Para jogadores, veja [package/README.md](package/README.md).

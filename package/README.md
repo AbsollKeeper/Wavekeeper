@@ -19,6 +19,10 @@ A windsurf board for Valheim. Build it with the hammer, grab the wishbone and ri
   - The bonus shows as one buff icon with the combo stamped over it as a tilted "3X".
   - A high jump lands with a big splash, a sparkle and a chime.
 - **Yellow wave bands.** While you sail, a flat yellow band with ">>>" arrows appears ahead of you on the water now and then (more often in a storm). Jump while the board is over the band and the jump goes **twice as high**.
+- **Tricks.** After a jump, while the board is in the air, turn it by hand: **A / D** spin it flat, **W / S** flip it forward or back, **Shift + A / D** roll it. It turns only while you hold the key, and keys can be held together. Each full turn is a trick with a made-up name and its points ("+150 Drunken Troll Somersault"), and the board falls a little slower while you turn. Land about flat and the turns add to the wave rush and the combo, and the jump's total shows (points times the rush's X). Land crooked and it's a **BAIL**: a splash, the board slows down and the points are lost, but you stay on.
+- **Drift.** Hold the **right mouse button** while turning: the board slides into the turn and throws sparks that go blue, then orange, then purple the longer you hold. Let go for a speed burst, longer for each colour. A jump, a stop or slowing down too much ends it with no burst.
+- **Wave Records.** Your best trick jump on each world is kept on your character. Press **I** for the leaderboard of this world (with Recipe Book or Tidekeeper, I opens a wheel to pick it). Riders with the mod who meet pass their best scores to each other, so the board fills up by word of mouth.
+- **Steady sail.** The sail stage doesn't change by accident: not for half a second after you land, not while you load a jump, and not in the air (there W / S flip the board). A W or S held from before must be let go first.
 - **Speed trails.** Thin white lines stream behind you like in a racing game: two from the tail, one from the mast top and more in the air the faster you go.
 - **Wake.** The board leaves a golden foam wake that grows with your speed (none below 2 m/s). Ride in another board's wake for **+25% speed** (slipstream).
 - **Board camera.** On the board the camera glides to an over-the-shoulder view. The **arrow keys** move it (left/right, up/down) and it remembers where you put it; the mouse wheel zooms out up to 6 m.
@@ -45,6 +49,9 @@ The board has 300 health, like the raft. It can be taken apart with the hammer a
 | Forward / Back | Sail stages (stop, slow, half, full) |
 | Left / Right | Turn while held |
 | Hold Jump, then let go | Load and leap |
+| A / D, W / S, Shift + A / D (in the air) | Spin, flip, roll |
+| Right mouse button while turning | Drift |
+| I | Wave Records |
 | Arrow keys (on the board) | Move the camera |
 | E again (looking away from the wishbone) | Get off (the board stops) |
 
@@ -74,6 +81,8 @@ To update, delete the old `Wavekeeper` folder before copying the new one.
 
 | Setting | Default | What it does |
 |---|---|---|
+| Records / Key | I | Opens Wave Records (shared with Recipe Book and Tidekeeper as a wheel) |
+| Records / Scale | 1 | Size of the Wave Records window |
 | DetailedLog | false | Writes board details to the BepInEx log (for bug reports) |
 
 ---
@@ -99,6 +108,10 @@ Uma prancha de windsurf para Valheim. Construa com o martelo, segure a retranca 
   - O bônus aparece como um ícone de buff com o combo carimbado em cima, inclinado, tipo "3X".
   - Um pulo alto cai com um splash grande, um brilho e um som.
 - **Faixas amarelas.** Enquanto você veleja, de vez em quando aparece à sua frente na água uma faixa amarela achatada com setas ">>>" (mais vezes numa tempestade). Pule com a prancha em cima da faixa e o pulo vai **duas vezes mais alto**.
+- **Manobras.** Depois de um pulo, com a prancha no ar, gire ela na mão: **A / D** giram deitada, **W / S** dão cambalhota para frente ou para trás, **Shift + A / D** rolam de lado. Ela só gira enquanto você segura a tecla, e dá para segurar várias juntas. Cada volta completa é uma manobra com um nome inventado e pontos ("+150 Drunken Troll Somersault"), e a prancha cai um pouco mais devagar enquanto gira. Caia mais ou menos reto e as voltas somam no impulso da onda e no combo, e aparece o total do pulo (pontos vezes o X do impulso). Caia torto e é **BAIL**: um splash, a prancha perde velocidade e os pontos somem, mas você continua em cima.
+- **Drift.** Segure o **botão direito do mouse** enquanto vira: a prancha desliza na curva e solta faíscas que ficam azuis, depois laranja, depois roxas quanto mais tempo você segura. Solte para ganhar um impulso de velocidade, mais longo a cada cor. Um pulo, parar ou perder muita velocidade acaba o drift sem impulso.
+- **Wave Records.** Seu melhor pulo com manobras em cada mundo fica guardado no personagem. Aperte **I** para ver o placar deste mundo (com o Recipe Book ou o Tidekeeper, o I abre uma roda para escolher). Surfistas com o mod que se encontram passam os melhores pontos um pro outro, e o placar vai enchendo no boca a boca.
+- **Vela firme.** O estágio da vela não muda sem querer: nem meio segundo depois de cair na água, nem enquanto carrega o pulo, nem no ar (lá W / S giram a prancha). Um W ou S que já estava apertado antes precisa ser solto primeiro.
 - **Rastros de velocidade.** Linhas brancas finas saem atrás de você como num jogo de corrida: duas da traseira, uma do topo do mastro e mais no ar quanto mais rápido você vai.
 - **Esteira.** A prancha deixa uma esteira de espuma dourada que cresce com a velocidade (nada abaixo de 2 m/s). Andar na esteira de outra prancha dá **+25% de velocidade** (vácuo).
 - **Câmera da prancha.** Na prancha a câmera desliza para uma vista por cima do ombro. As **setas** movem ela (esquerda/direita, cima/baixo) e ela lembra onde você deixou; a rodinha do mouse afasta até 6 m.
@@ -125,6 +138,9 @@ A prancha tem 300 de vida, igual à jangada. Dá para desmontar com o martelo e 
 | Frente / Trás | Estágios da vela (parar, devagar, meia, cheia) |
 | Esquerda / Direita | Vira enquanto segura |
 | Segurar Pular e soltar | Carrega e salta |
+| A / D, W / S, Shift + A / D (no ar) | Giro, cambalhota, rolada |
+| Botão direito do mouse enquanto vira | Drift |
+| I | Wave Records |
 | Setas (na prancha) | Movem a câmera |
 | E de novo (sem olhar para a retranca) | Descer (a prancha para) |
 
@@ -154,4 +170,6 @@ Para atualizar, apague a pasta `Wavekeeper` antiga antes de copiar a nova.
 
 | Configuração | Padrão | O que faz |
 |---|---|---|
+| Records / Key | I | Abre o Wave Records (dividido com o Recipe Book e o Tidekeeper numa roda) |
+| Records / Scale | 1 | Tamanho da janela do Wave Records |
 | DetailedLog | false | Escreve detalhes da prancha no log do BepInEx (para relatar bugs) |

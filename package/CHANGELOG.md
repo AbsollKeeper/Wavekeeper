@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Tricks in the air, by hand: A / D spin, W / S flip, Shift + A / D roll. Each full turn is a made-up trick with points; land flat for the jump's total, land crooked and it's a BAIL. / Manobras no ar, na mão: A / D giram, W / S dão cambalhota, Shift + A / D rolam. Cada volta completa é uma manobra inventada com pontos; caia reto para o total do pulo, caia torto e é BAIL.
+- Drift: hold the right mouse button while turning; the sparks go blue, orange and purple, and letting go gives a speed burst. / Drift: segure o botão direito do mouse enquanto vira; as faíscas ficam azuis, laranja e roxas, e ao soltar você ganha um impulso.
+- Wave Records: a leaderboard of the best trick jumps on each world, on the I key (a wheel with Recipe Book and Tidekeeper). Riders who meet pass their scores to each other. Update Tidekeeper too. / Wave Records: placar dos melhores pulos com manobras de cada mundo, na tecla I (uma roda com o Recipe Book e o Tidekeeper). Surfistas que se encontram passam os pontos um pro outro. Atualize o Tidekeeper também.
+- The sail stage no longer changes by accident: not for half a second after landing, not while loading a jump, not in the air. / O estágio da vela não muda mais sem querer: nem meio segundo depois de cair, nem carregando o pulo, nem no ar.
+
 ## 0.2.1
 
 - New icon. / Ícone novo.
